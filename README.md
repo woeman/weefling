@@ -1,0 +1,46 @@
+# Weefling
+
+A cosy underwater life game. You play a small, cheerful diver in a chunky old brass diving helmet who drifts down to a reef that has gone pale and quiet. You bring it back to life one patch at a time, and the sea creatures who wandered off come home one by one. You befriend them (no catching, no hunting) and fill in your reef journal.
+
+Think of the daily, gentle rhythm of a life game like Animal Crossing, set entirely under the sea, with an art style that is soft, toy-like and very pretty to look at.
+
+The full design brief is in [BRIEF.md](BRIEF.md).
+
+## Status
+
+First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night.
+
+## How to play the prototype
+
+Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chrome, Edge, Safari or Firefox). It's a single file. It loads three.js and two Google Fonts from the web, so it needs an internet connection the first time.
+
+| Action | Computer | Phone |
+|---|---|---|
+| Walk | W A S D or arrow keys | Drag on the left side of the screen, or tap the sand to walk there |
+| Turn and tilt the camera | J and L turn, I and K tilt and zoom | Drag on the right side, pinch to zoom |
+| Hop | Space | Hop button |
+| Tend a pale patch, say hello, read a note | E or Enter | The round action button |
+| Reef journal | G | Book button |
+| Watch me play (the game plays itself) | V, or the button on the title screen | Watch button |
+| Peek at another time of day | T, or tap the clock | Tap the clock |
+
+Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
+
+## Folder layout
+
+| Path | What it is |
+|---|---|
+| `README.md` | This file |
+| `index.html` | A copy of `prototype/weefling.html` at the root, so GitHub Pages can serve the game from main |
+| `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
+| `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
+| `prototype/src/` | Source for the prototype: `game.js` and `template.html`, joined into `weefling.html` by `prototype/build.mjs` (`node build.mjs`) |
+| `prototype/test/` | Automated play-test that runs watch me play to the end in Node, and a shader check |
+| `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
+
+## Rules for this repo
+
+- Everything in the game is original. No characters, art, names, music or user interface copied from any existing game.
+- Australian English in everything a player reads (colour, favourite, neighbour).
+- Each new render or build replaces the old one, to save space. Don't keep numbered copies.
+- `main` is the shared starting point. Work happens on branches (`claude/...`, `chatgpt/...`, `gemini/...`, `grok/...`) and merges only with Will's say-so.

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weefling</title>
+<meta name="claude:search" content="Weefling is a cosy underwater life game prototype. You play a small diver in a chunky brass helmet who brings a pale, quiet reef back to life patch by patch and befriends the sea creatures that come home, filling in a reef journal. Soft toy-like 3D with sunlit caustics, swaying kelp and a glowing reef at night, following real time. Like an underwater Animal Crossing, with a watch me play mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4fbff;--brass:#f0bd62;--brass2:#cf8f35;--deep:#06283a;--glass:rgba(8,44,62,.42);--line:rgba(255,255,255,.2)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#06283a;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(0,18,30,.42) 100%)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff3c4;outline-offset:3px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 20px calc(52px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,40,58,0) 35%,rgba(4,24,38,.55) 100%);transition:opacity .9s}
+#title.gone{opacity:0;pointer-events:none}
+#logo{font-weight:700;font-size:clamp(64px,15vw,124px);line-height:1;letter-spacing:.01em;color:#fff6e2;text-shadow:0 3px 0 #e7a94e,0 10px 34px rgba(0,30,50,.55);margin:0;position:relative}
+#logo i{font-style:normal;position:relative;display:inline-block}
+#logo i b{position:absolute;left:50%;top:.02em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#bff4ff 40%,#5fd0e8 100%);box-shadow:0 0 18px #9ef0ff;animation:bob 3s ease-in-out infinite}
+#tag{margin:10px 0 28px;font-size:18px;color:#dff6ff;opacity:.9;text-align:center}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.big{min-height:54px;padding:0 30px;border-radius:999px;font-size:19px;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+.brass{background:linear-gradient(180deg,#ffd98a,var(--brass) 45%,var(--brass2));color:#3b2406;box-shadow:0 4px 0 #9a6420,0 10px 24px rgba(0,0,0,.25)}
+.brass:active{transform:translateY(2px);box-shadow:0 2px 0 #9a6420}
+.brass[disabled]{filter:saturate(.3) brightness(.85);cursor:default}
+.soft{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#keys{margin-top:18px;font-size:13px;opacity:.72;text-align:center}
+@keyframes bob{50%{transform:translateY(-.08em)}}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .8s}
+#hud.on{opacity:1}
+#hud>*{pointer-events:auto}
+#clock{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));height:44px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;font-size:15px}
+#tr{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
+.ib{width:46px;height:46px;display:grid;place-items:center;position:relative}
+#jcount{position:absolute;right:-4px;bottom:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--brass);color:#3b2406;font-size:12px;font-weight:700;display:grid;place-items:center}
+#jb.ping{animation:ping .8s 3}
+@keyframes ping{50%{transform:scale(1.18)}}
+#act{position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;transform:scale(.6);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+#act.on{transform:scale(1);opacity:1;pointer-events:auto}
+#act svg{width:30px;height:30px}
+#hop{position:absolute;right:calc(116px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;display:none;place-items:center;font-size:12px}
+body.touch #hop{display:grid}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,50,70,.25);pointer-events:none;display:none}
+#stick b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,246,226,.85)}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-10px);padding:10px 18px;font-size:16px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;max-width:min(92vw,520px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#say{position:fixed;left:0;top:0;max-width:min(78vw,320px);padding:10px 14px 11px;background:#fffaf0;color:#1f3640;border-radius:18px;font-size:16px;line-height:1.3;box-shadow:0 8px 24px rgba(0,30,50,.3);transform:translate(-50%,-100%);opacity:0;transition:opacity .25s;pointer-events:none}
+#say.on{opacity:1}
+#say::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fffaf0}
+#say b{display:block;font-size:13px;color:#b2701f;font-weight:600}
+#watchpill{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);height:42px;padding:0 18px;display:none;align-items:center;gap:8px;font-size:15px}
+body.watching #watchpill{display:flex}
+body.watching #act,body.watching #hop{display:none}
+/* journal */
+.sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,20,32,.45)}
+.sheet.on{display:flex}
+.paper{width:min(760px,100%);max-height:min(88vh,860px);overflow:auto;background:#fbf4e4;color:#22363e;border-radius:22px;padding:20px 20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4);position:relative;-webkit-user-select:text;user-select:text}
+.paper h2{margin:0 0 2px;font-size:30px;font-weight:700;color:#1d4a5c}
+.paper .sub{margin:0 0 16px;color:#6a7b80}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#1d4a5c;background:#efe4cb}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:#fff;border-radius:16px;padding:10px 10px 12px;text-align:left;color:#22363e;box-shadow:0 2px 0 #eadfc6;display:flex;flex-direction:column;gap:2px}
+.card img,.card .ph{width:100%;aspect-ratio:1;border-radius:12px;background:radial-gradient(circle at 50% 40%,#bfeaf2,#5fb6cc);object-fit:cover}
+.card.unk img{filter:brightness(0) opacity(.28)}
+.card .n{font-weight:600;font-size:17px;margin-top:6px}
+.card .k{font-size:13px;color:#6a7b80}
+#detail{margin-top:16px;display:none;gap:16px;align-items:flex-start;background:#fff;border-radius:16px;padding:14px}
+#detail.on{display:flex}
+#detail img{width:120px;height:120px;border-radius:14px;flex:none;background:#8fd0de}
+#detail .note{font-family:"Patrick Hand",cursive;font-size:20px;line-height:1.25;color:#2b4b57;margin:6px 0 0}
+#sights{margin:16px 0 0;font-size:14px;color:#6a7b80}
+#letter .paper{width:min(440px,100%);background:#fff8e8 repeating-linear-gradient(180deg,transparent 0 33px,#e9dcc0 33px 34px);font-family:"Patrick Hand",cursive;font-size:23px;line-height:34px;padding:28px 26px 30px;color:#2c3f47}
+#letter p{margin:0 0 6px}
+@media (max-width:600px){#detail{flex-direction:column}#detail img{width:100%;height:auto;aspect-ratio:1}}
+@media (prefers-reduced-motion:reduce){#logo i b,#jb.ping{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The reef"></canvas>
+<div id="vig"></div>
+
+<div id="title">
+  <h1 id="logo" aria-label="Weefling">Wee<i>f<b></b></i>ling</h1>
+  <p id="tag">A pale little reef is waiting for you.</p>
+  <div class="row">
+    <button class="big brass" id="dive" disabled>Filling the sea…</button>
+    <button class="big soft" id="watchbtn" disabled><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch me play</button>
+  </div>
+  <p id="keys"></p>
+</div>
+
+<div id="hud">
+  <button id="clock" class="pill" aria-label="Time of day. Tap to peek at another time"><svg id="clockicon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg><span id="clocktxt"></span></button>
+  <div id="tr">
+    <button id="snd" class="pill ib" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndwave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button id="wb" class="pill ib" aria-label="Watch me play"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="jb" class="pill ib" aria-label="Reef journal"><svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5v-13zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5v-13z"/></svg><span id="jcount">0</span></button>
+  </div>
+  <button id="hop" class="pill" aria-label="Hop">Hop</button>
+  <button id="act" class="brass" aria-label="Action"><svg id="acticon" viewBox="0 0 24 24"></svg><span id="actlbl"></span></button>
+</div>
+<div id="stick"><b></b></div>
+<div id="toast" class="pill"></div>
+<div id="say"><b id="sayn"></b><span id="sayt"></span></div>
+<button id="watchpill" class="pill"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Watching · tap to play</button>
+
+<div id="journal" class="sheet" role="dialog" aria-label="Reef journal">
+  <div class="paper">
+    <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>Reef journal</h2>
+    <p class="sub" id="jsub"></p>
+    <div id="cards"></div>
+    <div id="detail"><img id="dimg" alt=""><div><div class="n" id="dname" style="font-weight:600;font-size:22px"></div><div class="k" id="dkind" style="color:#6a7b80"></div><div id="dlikes" style="margin-top:6px"></div><p class="note" id="dnote"></p></div></div>
+    <p id="sights"></p>
+    <p class="sub" style="margin:14px 0 0;font-size:13px">Progress is kept in this browser. <button id="reset" style="text-decoration:underline;color:#1d4a5c;min-height:44px">Start a fresh reef</button></p>
+  </div>
+</div>
+<div id="letter" class="sheet" role="dialog" aria-label="A message in a bottle">
+  <div class="paper">
+    <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="lettertxt"></div>
+  </div>
+</div>
+
+<script>setTimeout(function(){var b=document.getElementById('dive');if(b&&b.disabled&&b.textContent.indexOf('Filling')===0){b.textContent='Still loading…';document.getElementById('tag').textContent='The sea is taking a while. Check your connection, then reload.';}},20000);</script>
+<script type="module">
+/*GAME*/
+</script>
+</body>
+</html>
