@@ -26,12 +26,17 @@ Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chr
 
 Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
 
+### Install it on a phone
+
+Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu and choose **Install app** (it may say **Add to Home screen**). The installed app loads the same page, so it needs a connection and picks up new versions without a reinstall.
+
 ## Folder layout
 
 | Path | What it is |
 |---|---|
 | `README.md` | This file |
 | `index.html` | A copy of `prototype/weefling.html` at the root, so GitHub Pages can serve the game from main |
+| `manifest.webmanifest`, `icons/` | What lets a phone install the game as an app. They sit at the root because the page links to them from there |
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the prototype: `game.js` and `template.html`, joined into `weefling.html` by `prototype/build.mjs` (`node build.mjs`) |
