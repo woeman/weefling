@@ -1,0 +1,17 @@
+{
+  "name": "Weefling",
+  "short_name": "Weefling",
+  "description": "A cosy underwater life game. Bring a quiet little reef back to life and befriend the sea creatures who come home.",
+  "lang": "en-AU",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06283a",
+  "theme_color": "#06283a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
