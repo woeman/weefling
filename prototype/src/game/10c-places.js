@@ -51,7 +51,7 @@ function buildGate() {
 }
 const gates = { reef: buildGate(), town: null };
 { const g = gates.reef.g; g.position.set(GATE.x, groundH(GATE.x, GATE.z) + 0.35, GATE.z); g.rotation.y = Math.atan2(-GATE.x, -GATE.z); scene.add(g); const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y); for (const k of [-1.75, 1.75]) colliders.push({ x: GATE.x + k * c, z: GATE.z - k * s, r: 0.62 }); }
-const BACK = { x: 5.4, z: 27.2, ry: -2.2 }; // the way home, to one side at the foot of Gate Street
+const BACK = { x: 7.3, z: 26.6, ry: -2.2 }; // the way home, to one side at the foot of Gate Street
 function gateTick(gt, lit, beam, dt, t) {
   gt.on = damp(gt.on, lit >= 3 ? 1 : 0, 1.5, dt); gt.wm.uniforms.uOn.value = gt.on;
   gt.lamps.forEach((l, i) => { l.k = damp(l.k, i < lit ? 1 : 0, 2, dt); l.m.emissiveIntensity = l.k * (1.5 + nightNow); l.h.material.opacity = l.k * (0.55 + nightNow * 0.35 + Math.sin(t * 2 + i) * 0.08); });

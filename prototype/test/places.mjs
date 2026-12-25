@@ -32,7 +32,7 @@ for (const c of W.colliders) if (c.x > 200) for (const l of LAMPS) assert(Math.h
 const g = W.creatures[guests[0]]; for (let i = 0; i < 80 && W.nearestAction()?.c !== g; i++) { goTo(g.pos.x + 0.9, g.pos.z); step(0.1); } assert.equal(W.nearestAction()?.c, g);
 
 // home again, with everything as it was
-walk(4, 26.1, 0.8); act('back'); step(3); assert.equal(place.at, 'reef'); assert(D.pos.x < 40);
+walk(5.9, 25.5, 0.8); act('back'); step(3); assert.equal(place.at, 'reef'); assert(D.pos.x < 40);
 for (const o of reefThings) assert(scene.children.includes(o), 'something on the reef was left behind');
 assert(!scene.children.includes(W.town().root)); for (const id of W.ORDER) assert(W.creatures[id].h.x < 200, id + ' was left in the village');
 assert.equal(Object.keys(JSON.parse(globalThis.__store['weefling-v1']).town.lamps).length, 6);
