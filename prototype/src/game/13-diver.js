@@ -7,7 +7,7 @@ function resolveCollisions(p) {
 function diverTick(dt, t) {
   let ix = 0, iz = 0;
   const playing = G.mode === 'play' && !anyOpen();
-  if (playing && !watch.on) {
+  if (playing && !watch.on && !DECO.on) {
     if (input.k.KeyW || input.k.ArrowUp) iz += 1; if (input.k.KeyS || input.k.ArrowDown) iz -= 1;
     if (input.k.KeyA || input.k.ArrowLeft) ix -= 1; if (input.k.KeyD || input.k.ArrowRight) ix += 1;
     ix += input.stick.x; iz += input.stick.y;
