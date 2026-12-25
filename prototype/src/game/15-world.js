@@ -13,7 +13,7 @@ function cameraTick(dt, t) {
   }
   if (watch.on) { G.camYaw = dampAng(G.camYaw, D.yaw + PI + Math.sin(t * 0.07) * 0.9, 0.25, dt); G.camPitch = damp(G.camPitch, 0.29 + Math.sin(t * 0.05) * 0.05, 0.3, dt); G.camDist = damp(G.camDist, 9, 0.3, dt); }
   G.camPitch = clamp(G.camPitch, 0.22, 1.15); G.camDist = clamp(G.camDist, 5, 15);
-  const tgt = tmpV.set(D.pos.x, D.pos.y + 1.25, D.pos.z);
+  const at = DECO.on ? DECO.focus : D.pos, tgt = tmpV.set(at.x, at.y + 1.25, at.z); // decorating looks at what is in hand
   if (D.mode === 'intro') tgt.y = Math.max(tgt.y, groundH(D.pos.x, D.pos.z) + 1.25);
   G.camTarget.x = damp(G.camTarget.x, tgt.x, 6, dt); G.camTarget.z = damp(G.camTarget.z, tgt.z, 6, dt); G.camTarget.y = damp(G.camTarget.y, tgt.y, 4, dt);
   const cp = Math.cos(G.camPitch), sp = Math.sin(G.camPitch);
@@ -54,6 +54,8 @@ function worldTick(dt, t) {
   for (const id of ORDER) creatureTick(creatures[id], dt, t);
   newcomersTick(dt, t);
   friendshipTick(dt, t);
+  treasureTick(dt, t);
+  decoTick(dt, t);
   // the little cousin jellies at night, round the lantern hollow
   const lp = PATCHES.find(p => p.id === 'lantern'), jv = smooth(0.5, 0.8, nightNow) * (S.restored.lantern ? 1 : 0);
   extraJellies.forEach((j, i) => { const a = t * 0.08 + j.ph; j.m.root.visible = jv > 0.02; if (!j.m.root.visible) return; j.m.root.position.set(lp.x + Math.cos(a) * j.r, groundH(lp.x, lp.z) + 2.2 + Math.sin(t * 0.3 + i) * 0.8 + i * 0.3, lp.z + Math.sin(a) * j.r); j.m.anim(t + i, { night: nightNow, vis: jv }); });

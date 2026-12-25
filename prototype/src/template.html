@@ -115,6 +115,37 @@ body.shooting #shoot{display:block}
 @keyframes develop{from{transform:translateY(26px) rotate(-3deg) scale(.92);opacity:0}}
 #card .big{min-height:50px;padding:0 22px;font-size:17px}
 @media (prefers-reduced-motion:reduce){#cardimg,#shoot.flash::after{animation:none}#shoot.flash::after{opacity:0}}
+/* pouch and decorating */
+#pouch{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));height:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}
+#pouch.pop{animation:pouchpop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pouchpop{40%{transform:scale(1.12)}}
+#pouchn,#decon,.cost{display:flex;gap:10px;align-items:center}
+.kc{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.ks{width:18px;height:18px;stroke-width:1.6}
+.ks.shell{fill:#ffb3a0;stroke:#a84b42}.ks.glass{fill:#7fdcf0;stroke:#1f7f9c}.ks.pearl{fill:#fff2fb;stroke:#a67fb8}
+#toast{transition:opacity .4s,transform .4s,top .3s}
+body.decorating #act,body.decorating #hop,body.decorating #pouch,body.decorating #tr,body.decorating #clock,body.decorating #stick{display:none}
+#deco{position:fixed;left:50%;bottom:0;transform:translate(-50%,110%);width:min(920px,100%);padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:#fbf4e4;color:#22363e;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,20,34,.35);transition:transform .35s cubic-bezier(.2,.9,.3,1),visibility 0s .35s;visibility:hidden}
+#deco.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+#decotop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#deco .chip.sel{background:#1d4a5c;color:#fff6e2}
+#deco .chip[disabled]{opacity:.4;cursor:default}
+#decon{margin-left:auto;font-weight:600;font-size:15px}
+#decodone{min-height:44px;padding:0 20px;border-radius:22px;font-weight:600}
+#decohint{margin:8px 4px;font-size:15px;color:#4e646b;min-height:21px}
+#decolist{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;scrollbar-color:#d8c9a4 transparent;-webkit-overflow-scrolling:touch}
+.mk{flex:0 0 112px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px 9px;border-radius:16px;background:#fff;box-shadow:0 2px 0 #eadfc6;font-size:14px;line-height:1.15;text-align:center;color:#22363e}
+.mk>span:first-of-type{flex:1;display:flex;align-items:center;min-height:32px}
+.mk img,.mk .ph,.mk .sw{width:76px;height:76px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#d8f3f6,#8fcfdd);object-fit:cover;display:block}
+.mk .sw{border-radius:50%;width:64px;height:64px;margin:6px}
+.mk.dim img,.mk.dim .sw{opacity:.45}.mk.sel{background:#e4f5f3;box-shadow:inset 0 0 0 2px #2f9c94}
+.cost{gap:7px;font-size:13px;font-weight:600;color:#4e646b}.cost .ks{width:15px;height:15px}
+#decohold{display:none;gap:8px;flex-wrap:wrap;align-items:center}
+#decoend{margin-top:6px}#dput{display:none}#deco.holding #dput{display:block}#deco.holding #decodone,#deco.holding #decon{display:none}#deco.holding #decohold{display:flex}#deco.holding #decolist,#deco.holding .tab{display:none}
+#dput{min-height:50px;flex:1 1 130px;max-width:260px;border-radius:25px;font-weight:600;font-size:18px}
+@media (max-width:760px){#toast{top:calc(118px + env(safe-area-inset-top))}}
+@media (min-width:761px){#deco{bottom:14px;border-radius:22px}#deco:not(.on){transform:translate(-50%,130%)}}
+@media (max-height:480px){.mk img,.mk .ph{width:48px;height:48px}.mk .sw{width:40px;height:40px;margin:4px}#deco{padding:8px 12px calc(6px + env(safe-area-inset-bottom));bottom:0;border-radius:22px 22px 0 0}#decoend{position:absolute;right:12px;top:8px;margin:0;flex-wrap:nowrap}#decon{margin-right:178px}#dput{min-height:44px;font-size:16px;flex:none;padding:0 18px}#decohint{margin:4px}.mk>span:first-of-type{min-height:0}}
 /* journal */
 .sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,20,32,.45)}
 .sheet.on{display:flex}
@@ -170,6 +201,7 @@ body.shooting #shoot{display:block}
 
 <div id="hud">
   <button id="clock" class="pill" aria-label="Time of day. Tap to peek at another time"><svg id="clockicon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg><span id="clocktxt"></span></button>
+  <button id="pouch" class="pill" aria-label="Your pouch of treasures. Tap to decorate"><svg viewBox="0 0 24 24"><path d="M8 7c-3 3-5 6-5 9 0 3 3 5 9 5s9-2 9-5c0-3-2-6-5-9M8 7h8M8 7L6.5 3.5 10 4.5 12 3l2 1.5 3.5-1L16 7"/></svg><span id="pouchn"></span></button>
   <div id="tr">
     <button id="snd" class="pill ib" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndwave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button id="wb" class="pill ib" aria-label="Watch me play"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -183,6 +215,16 @@ body.shooting #shoot{display:block}
   <button id="act" class="brass" aria-label="Action"><svg id="acticon" viewBox="0 0 24 24"></svg><span id="actlbl"></span></button>
 </div>
 <div id="veil"></div>
+<div id="deco" role="region" aria-label="Decorating">
+  <div id="decotop">
+    <button class="chip tab" id="tabreef">Reef</button><button class="chip tab" id="tabbell">Diving bell</button>
+    <div id="decohold"><button class="chip" id="dturn">Turn</button><button class="chip" id="dsnap">Snap to grid</button><button class="chip" id="dback">Not now</button></div>
+    <span id="decon"></span>
+  </div>
+  <p id="decohint" aria-live="polite"></p>
+  <div id="decolist"></div>
+  <div class="row" id="decoend"><button class="chip" id="dundo">Undo</button><button class="brass" id="dput">Put it here</button><button class="brass" id="decodone">Done</button></div>
+</div>
 <div id="stick"><b></b></div>
 <div id="dress" class="studio-ui pill" role="dialog" aria-label="Wardrobe">
   <p class="lbl">Helmet <b id="nhelmet"></b></p><div class="sw" id="swhelmet"></div>

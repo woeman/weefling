@@ -21,6 +21,7 @@ Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chr
 | Turn and tilt the camera | J and L turn, I and K tilt and zoom | Drag on the right side, pinch to zoom |
 | Hop | Space | Hop button |
 | Tend a pale patch, say hello, read a note | E or Enter | The round action button |
+| Decorate (then: move, turn, put down, undo, put away) | B (then W A S D, R, E, Z, X) | The pouch under the clock (then drag, and the buttons) |
 | Reef journal | G | Book button |
 | Wardrobe: helmet paint, suit colours and something on top | O | Helmet button |
 | Photo mode: poses, time of day, postcards and an album | P, then Space to snap | Camera button |
@@ -31,6 +32,7 @@ Friendships grow over days. Each day a couple of friends have a small favour to 
 
 The old gate has three lamps, and one lights for each good friend. Once all three are lit it opens for good. In Tidewick, Wick the lamplighter waits beside the next dark lamp, colour comes back street by street, and two of your good friends come along on each visit. When every lamp is lit you can ring the bell on the hill.
 In photo mode the usual look controls work, and W A S D (or two fingers) shifts the shot. Postcards are kept in an album in that browser, and each can be saved or shared.
+Shells, sea glass and the odd pearl wash up on the sand each day. Walk over them to pop them in your pouch, then turn them into lanterns, benches, arches and more for the reef, or dress up the diving bell. Putting something away gives back everything it was made from, and treasure you don't pick up waits for you.
 
 Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
 
@@ -51,6 +53,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `places.mjs` travels to Tidewick and back, and `shaders.mjs` checks the shaders |
 | `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `studio.mjs` tries on every outfit and pose, and `shaders.mjs` checks the shaders |
 | `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `newcomers.mjs` checks that the six newcomers turn up and behave, and `shaders.mjs` checks the shaders |
+| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `decorate.mjs` gathers treasure and makes, moves and puts away every decoration, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo

@@ -2,7 +2,7 @@
 function buildHome() {
   const g = new THREE.Group(); g.position.set(HOME.x, groundH(HOME.x, HOME.z), HOME.z);
   g.rotation.y = Math.atan2(-HOME.x, -HOME.z);
-  const prof = [[0.01, 4.3], [0.5, 4.26], [1.15, 4.05], [1.75, 3.55], [2.15, 2.8], [2.38, 1.9], [2.58, 1.0], [2.85, 0.35], [3.05, 0.06], [3.1, 0]].map(([x, y]) => new THREE.Vector2(x, y));
+  const prof = [[0.01, 4.3], [0.5, 4.26], [1.15, 4.05], [1.75, 3.55], [2.15, 2.8], [2.38, 1.9], [2.58, 1.0], [2.85, 0.35], [3.05, 0.06], [3.1, 0]].reverse().map(([x, y]) => new THREE.Vector2(x, y)); // bottom to top, so the wall faces outwards
   const lg = new THREE.LatheGeometry(prof, 56); strip(lg);
   const cop = C('#c47a4d'), pat = C('#5fb3a1'), dk = C('#8a4f31');
   vcolor(lg, (c, x, y, z) => { const n = fbm(x * 0.9 + 3, z * 0.9 + y * 0.8); c.copy(cop).lerp(pat, smooth(0.5, 0.75, n) * 0.85).lerp(dk, smooth(0.7, 0, y) * 0.4); });
@@ -34,7 +34,7 @@ function buildHome() {
   scene.add(g);
   colliders.push({ x: HOME.x, z: HOME.z, r: 3.25 });
   const doorWorld = new V3(0, 0, 4.4).applyEuler(g.rotation).add(g.position);
-  return { g, winM, lampLight, doorWorld, chimney: new V3(-0.6, 5.3, -0.55).applyEuler(g.rotation).add(g.position) };
+  return { g, bell, winM, lampLight, doorWorld, chimney: new V3(-0.6, 5.3, -0.55).applyEuler(g.rotation).add(g.position) };
 }
 function buildBottle() {
   const g = new THREE.Group();
