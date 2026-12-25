@@ -50,6 +50,7 @@ const ARCH = { x: 3, z: -21.5 };
 const colliders = [];
 
 function groundH(x, z) {
+  if (place.local || x > 200) return townH(place.local ? x : x - TOWN_X, z);
   const r = Math.hypot(x, z);
   let h = (fbm(x * 0.055 + 3.1, z * 0.055 - 7.3) - 0.5) * 2.6 + Math.sin(x * 0.13) * 0.25 + Math.cos(z * 0.11 + 1) * 0.3;
   h += Math.pow(smooth(WORLD_R - 3, WORLD_R + 16, r), 1.3) * (9 + 5 * fbm(x * 0.04, z * 0.04));

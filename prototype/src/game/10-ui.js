@@ -22,9 +22,9 @@ function renderJournal() {
     const L = LINES[id], f = S.friends[id], src = PORTRAITS[id];
     const img = src ? `<img src="${src}" alt="${f ? L.name + ', ' + L.kind : 'Someone not yet met'}">` : '<div class="ph"></div>';
     return `<button class="card${f ? '' : ' unk'}" data-id="${id}">${img}<span class="n">${f ? L.name : '???'}</span><span class="k">${f ? L.kind : L.hint}</span>${f ? heartsRow(id) : ''}</button>`;
-  }).join('');
+  }).join('') + wickCard();
   const fl = favourList(); $('favs').innerHTML = fl ? '<h3>Little favours</h3><ul>' + fl + '</ul>' : '';
-  $('sights').textContent = 'Glimmerfish in the school: ' + school.active + (S.whale ? ' · The old whale: heard ' + S.whale + (S.whale === 1 ? ' time' : ' times') : '');
+  $('sights').textContent = 'Glimmerfish in the school: ' + school.active + (S.whale ? ' · The old whale: heard ' + S.whale + (S.whale === 1 ? ' time' : ' times') : '') + placeNote();
 }
 function showDetail(id) {
   const L = LINES[id], d = $('detail');
@@ -44,10 +44,12 @@ function placeDiverAtHome() {
   D.yaw = PI + 0.15; G.camYaw = 0; D.mode = 'walk';
 }
 function applyState() {
+  backToReef();
   for (const [i, p] of PATCHES.entries()) { const on = !!S.restored[p.id]; p.u.uSpread.value = on ? p.r + 3 : 0; SEA.uRest.value[i] = on ? 70 : 0; p.orb.visible = !on; p.spreadAnim = null; }
-  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
+  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch] || S.came[id]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
   school.active = 18 + Object.keys(S.restored).length * 15;
   bottle.g.visible = S.bottle !== todayKey();
   if (bottle.g.visible) { const a = (new Date().getDate() * 2.3) % TAU; bottle.g.position.set(HOME.x + Math.cos(a) * 6 - 3, 0, HOME.z - 5 + Math.sin(a) * 2); bottle.g.position.y = groundH(bottle.g.position.x, bottle.g.position.z) + 0.12; }
   $('jcount').textContent = friendCount();
+  applyKit();
 }

@@ -8,7 +8,7 @@ The full design brief is in [BRIEF.md](BRIEF.md).
 
 ## Status
 
-First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored.
+First playable prototype, December 2026. One small reef, fourteen creatures to befriend (six of them turn up one at a time as the reef blooms), six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored. Past the Sunny shallows an old gate leads to Tidewick, a small sunken village with six lamps to light.
 
 ## How to play the prototype
 
@@ -20,11 +20,20 @@ Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chr
 | Turn and tilt the camera | J and L turn, I and K tilt and zoom | Drag on the right side, pinch to zoom |
 | Hop | Space | Hop button |
 | Tend a pale patch, say hello, read a note | E or Enter | The round action button |
+| Decorate (then: move, turn, put down, undo, put away) | B (then W A S D, R, E, Z, X) | The pouch under the clock (then drag, and the buttons) |
 | Reef journal | G | Book button |
+| Wardrobe: helmet paint, suit colours and something on top | O | Helmet button |
+| Photo mode: poses, time of day, postcards and an album | P, then Space to snap | Camera button |
 | Watch me play (the game plays itself) | V, or the button on the title screen | Watch button |
 | Peek at another time of day | T, or tap the clock | Tap the clock |
 
 Friendships grow over days. Each day a couple of friends have a small favour to ask (look for the bubble above their heads, or the list in the journal). Good, close and best friends share stories and a keepsake, which goes on the driftwood shelf by the front path. Nothing fades if you stay away.
+
+The old gate has three lamps, and one lights for each good friend. Once all three are lit it opens for good. In Tidewick, Wick the lamplighter waits beside the next dark lamp, colour comes back street by street, and two of your good friends come along on each visit. When every lamp is lit you can ring the bell on the hill.
+
+In photo mode the usual look controls work, and W A S D (or two fingers) shifts the shot. Postcards are kept in an album in that browser, and each can be saved or shared.
+
+Shells, sea glass and the odd pearl wash up on the sand each day. Walk over them to pop them in your pouch, then turn them into lanterns, benches, arches and more for the reef, or dress up the diving bell. Putting something away gives back everything it was made from, and treasure you don't pick up waits for you.
 
 Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
 
@@ -42,7 +51,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
-| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
+| `prototype/test/` | Automated play-tests, run one at a time: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `places.mjs` travels to Tidewick and back, `newcomers.mjs` checks that the six newcomers turn up and behave, `decorate.mjs` gathers treasure and makes, moves and puts away every decoration, `studio.mjs` tries on every outfit and pose, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo

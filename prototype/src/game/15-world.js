@@ -4,6 +4,7 @@ function cameraTick(dt, t) {
     camera.position.set(-3.5 + Math.sin(t * 0.06) * 2.2, 0, 5.5); camera.position.y = groundH(camera.position.x, camera.position.z) + 2.6;
     camera.lookAt(-1.5, 5.6, -16); followCamera(); return;
   }
+  if (studioCamera(dt, t)) return; // the wardrobe and photo mode frame their own shots
   const playing = !anyOpen();
   if (playing && !watch.on) {
     const k = input.k;
@@ -12,17 +13,17 @@ function cameraTick(dt, t) {
   }
   if (watch.on) { G.camYaw = dampAng(G.camYaw, D.yaw + PI + Math.sin(t * 0.07) * 0.9, 0.25, dt); G.camPitch = damp(G.camPitch, 0.29 + Math.sin(t * 0.05) * 0.05, 0.3, dt); G.camDist = damp(G.camDist, 9, 0.3, dt); }
   G.camPitch = clamp(G.camPitch, 0.22, 1.15); G.camDist = clamp(G.camDist, 5, 15);
-  const tgt = tmpV.set(D.pos.x, D.pos.y + 1.25, D.pos.z);
+  const at = DECO.on ? DECO.focus : D.pos, tgt = tmpV.set(at.x, at.y + 1.25, at.z); // decorating looks at what is in hand
   if (D.mode === 'intro') tgt.y = Math.max(tgt.y, groundH(D.pos.x, D.pos.z) + 1.25);
   G.camTarget.x = damp(G.camTarget.x, tgt.x, 6, dt); G.camTarget.z = damp(G.camTarget.z, tgt.z, 6, dt); G.camTarget.y = damp(G.camTarget.y, tgt.y, 4, dt);
   const cp = Math.cos(G.camPitch), sp = Math.sin(G.camPitch);
   camera.position.set(G.camTarget.x + Math.sin(G.camYaw) * cp * G.camDist, G.camTarget.y + sp * G.camDist, G.camTarget.z + Math.cos(G.camYaw) * cp * G.camDist);
   // if the diving bell is in the way, come in closer and look down over the diver instead of ending up inside it
   let clear = 1; const hy = home.g.position.y;
-  for (let s = 0.1; s < 1; s += 0.03) { tmpW.lerpVectors(G.camTarget, camera.position, s); if (tmpW.y < hy + 5 && Math.hypot(tmpW.x - HOME.x, tmpW.z - HOME.z) < lerp(3.9, 2.2, clamp((tmpW.y - hy) / 5, 0, 1))) { clear = Math.max(0.1, s - 0.06); break; } }
+  for (let s = 0.1; s < 1; s += 0.03) { tmpW.lerpVectors(G.camTarget, camera.position, s); if (tmpW.y < hy + 5 && Math.hypot(tmpW.x - HOME.x, tmpW.z - HOME.z) < lerp(3.9, 2.2, clamp((tmpW.y - hy) / 5, 0, 1)) || townBlocks(tmpW)) { clear = Math.max(0.1, s - 0.06); break; } }
   G.camClear = damp(G.camClear ?? 1, clear, clear < (G.camClear ?? 1) ? 9 : 2.5, dt);
   if (G.camClear < 0.995) { const up = (1 - G.camClear) * G.camDist * 0.6; camera.position.lerpVectors(G.camTarget, camera.position, G.camClear); camera.position.y += up; }
-  const r = Math.hypot(camera.position.x, camera.position.z); if (r > 36) { camera.position.x *= 36 / r; camera.position.z *= 36 / r; } // stay clear of the rock walls
+  const mx = midX(), r = Math.hypot(camera.position.x - mx, camera.position.z); if (r > 36) { camera.position.x = mx + (camera.position.x - mx) * 36 / r; camera.position.z *= 36 / r; } // stay clear of the rock walls
   const floor = groundH(camera.position.x, camera.position.z) + 0.7; if (camera.position.y < floor) camera.position.y = floor;
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.08; }
   tmpV.copy(G.camTarget); tmpV.y += lerp(2.05, 0, smooth(0.25, 0.9, G.camPitch)); camera.lookAt(tmpV); // a low camera looks up towards the light
@@ -51,7 +52,10 @@ function worldTick(dt, t) {
     if (p.spreadAnim && D.tendPatch === p) tendTick(dt);
   }
   for (const id of ORDER) creatureTick(creatures[id], dt, t);
+  newcomersTick(dt, t);
   friendshipTick(dt, t);
+  treasureTick(dt, t);
+  decoTick(dt, t);
   // the little cousin jellies at night, round the lantern hollow
   const lp = PATCHES.find(p => p.id === 'lantern'), jv = smooth(0.5, 0.8, nightNow) * (S.restored.lantern ? 1 : 0);
   extraJellies.forEach((j, i) => { const a = t * 0.08 + j.ph; j.m.root.visible = jv > 0.02; if (!j.m.root.visible) return; j.m.root.position.set(lp.x + Math.cos(a) * j.r, groundH(lp.x, lp.z) + 2.2 + Math.sin(t * 0.3 + i) * 0.8 + i * 0.3, lp.z + Math.sin(a) * j.r); j.m.anim(t + i, { night: nightNow, vis: jv }); });
@@ -75,6 +79,7 @@ function worldTick(dt, t) {
   // colour runs outwards from a restored patch, far past its edge and up the slopes
   PATCHES.forEach((p, i) => { const on = S.restored[p.id] || p.u.uSpread.value > 0.5, v = SEA.uRest.value; v[i] = on ? Math.min(70, v[i] + dt * 8) : 0; });
   giants.tick(dt, t);
+  placeTick(dt, t);
   // bottle bob, home chimney bubbles
   if (bottle.g.visible) { bottle.g.rotation.y = Math.sin(t * 0.6) * 0.3; bottle.halo.material.opacity = 0.45 + 0.25 * Math.sin(t * 2.4); }
   if (Math.random() < dt * 1.5) bubbles.emit(home.chimney.x, home.chimney.y, home.chimney.z, (Math.random() - 0.5) * 0.2, 0.5, (Math.random() - 0.5) * 0.2, WHITE, 0.12 + Math.random() * 0.12, 5, 1);

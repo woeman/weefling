@@ -18,12 +18,12 @@ for (const id of ORDER) for (const f of BONDS[id].favours) {
 
 W.dive(false); step(5);
 const S = W.S(); for (const p of W.PATCHES) S.restored[p.id] = true;
-for (const id of ORDER) { creatures[id].present = true; }
+for (const id of ORDER) { creatures[id].present = true; if (creatures[id].h.need) S.came[id] = true; }
 while (![19.5, 20, 21, 22, 23].some(h => W.creatures.lumen.vis > 0.9)) { W.cyclePeek(); step(3); } // night, so Lumen is out
-const talk = id => { const c = creatures[id]; if (id === 'sola') { goTo(c.h.x + 2, c.h.z); step(8); } for (let i = 0; i < 60; i++) { goTo(c.pos.x + 0.9, c.pos.z); step(0.1); const a = W.nearestAction(); if (a?.type === 'hello' && a.c === c) { W.doAction(a); step(1.6); closeAll(); return; } } assert.fail('could not reach ' + id); };
-ORDER.forEach(talk); assert.equal(Object.keys(S.friends).length, 8);
+const talk = id => { const c = creatures[id]; if (id === 'sola') { goTo(c.h.x + 2, c.h.z); step(8); } for (let i = 0; i < 90; i++) { goTo(c.pos.x + (c.h.need ? 1.3 : 0.9), c.pos.z); if (c.hid && i % 30 === 5) W.hop(); step(0.1); const a = W.nearestAction(); if (a?.type === 'hello' && a.c === c) { W.doAction(a); step(1.6); closeAll(); return; } } assert.fail('could not reach ' + id); };
+ORDER.forEach(talk); assert.equal(Object.keys(S.friends).length, ORDER.length);
 const seen = {}, reached = {}; let day = 0;
-for (; day < 60 && ORDER.some(id => W.levelOf(id) < 3 || S.bond[id].lv < 3 || (seen[id]?.size || 0) < 3); day++) {
+for (; day < 90 && ORDER.some(id => W.levelOf(id) < 3 || S.bond[id].lv < 3 || (seen[id]?.size || 0) < 3); day++) {
   step(3);
   for (let round = 0; round < 3; round++) for (const id of ORDER) {
     if (W.chatKind(id) !== 'chat' || S.bond[id]?.day !== S.wish.day) talk(id);
@@ -35,12 +35,12 @@ for (; day < 60 && ORDER.some(id => W.levelOf(id) < 3 || S.bond[id].lv < 3 || (s
   for (const id of ORDER) { const l = W.levelOf(id); (reached[id] ||= [])[l] ??= day + 1; }
   offset += 86400000;
 }
-assert(day < 60, 'some favours or stories were never reached: ' + JSON.stringify(ORDER.map(id => [id, W.levelOf(id), S.bond[id].lv, [...(seen[id] || [])]])));
+assert(day < 90, 'some favours or stories were never reached: ' + JSON.stringify(ORDER.map(id => [id, W.levelOf(id), S.bond[id].lv, [...(seen[id] || [])]])));
 console.log('every favour, keepsake and story reached by day', day);
 console.log('day each friend became good / close / best:', ORDER.map(id => id + ' ' + reached[id].slice(1).join('/')).join(', '));
 // a month away
 const before = JSON.stringify(S.bond); offset += 30 * 86400000; step(3); assert.equal(JSON.stringify(S.bond), before, 'time away changed a friendship');
-assert.equal(ORDER.filter(id => W.shelf.items[id].visible).length, 8);
+assert.equal(ORDER.filter(id => W.shelf.items[id].visible).length, ORDER.length);
 // watch me play leaves the player's own friendships alone
 W.startWatch(); step(60); W.stopWatch(); assert.equal(JSON.stringify(W.S().bond), before);
 assert.deepEqual(JSON.parse(globalThis.__store['weefling-v1']).bond, S.bond, 'saved');
