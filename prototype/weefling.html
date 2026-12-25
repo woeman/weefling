@@ -83,6 +83,20 @@ body.watching #act,body.watching #hop{display:none}
 #sights{margin:16px 0 0;font-size:14px;color:#6a7b80}
 #letter .paper{width:min(440px,100%);background:#fff8e8 repeating-linear-gradient(180deg,transparent 0 33px,#e9dcc0 33px 34px);font-family:"Patrick Hand",cursive;font-size:23px;line-height:34px;padding:28px 26px 30px;color:#2c3f47}
 #letter p{margin:0 0 6px}
+#favs h3{margin:0 0 4px;font-size:17px;color:#1d4a5c}
+#favs ul{margin:0 0 16px;padding:12px 16px;list-style:none;background:#fff;border-radius:16px;display:grid;gap:6px;font-size:15px}
+.hearts{display:inline-flex;gap:2px;margin-top:4px}
+.hrt{width:18px;height:18px;stroke:#d9a7b4;stroke-width:1.8}
+.hrt.on{fill:#ff7fa8;stroke:#ff7fa8}
+#dbond{display:flex;align-items:center;gap:8px;font-size:14px;color:#6a7b80;margin-top:4px}#dbond .hearts{margin:0}
+#dextra{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:44px;padding:4px 16px;border-radius:22px;background:#f3e8cf;color:#1d4a5c;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+#detail .chip img{width:34px;height:34px;margin-left:-8px;border-radius:50%;background:none}
+#story .paper{width:min(460px,100%);padding:28px 26px 24px}
+#storytxt img{display:block;width:132px;height:132px;margin:0 auto 12px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#bfeaf2,#5fb6cc)}
+#storytxt h3{margin:0 0 10px;font-size:24px;line-height:1.2;color:#1d4a5c;text-align:center;text-wrap:balance}
+#storytxt p{margin:0 0 12px;font-family:"Patrick Hand",cursive;font-size:21px;line-height:1.35;color:#2c3f47}
+#storytxt .foot{margin:0;font-size:18px;color:#7a6a4c;text-align:right}
 @media (max-width:600px){#detail{flex-direction:column}#detail img{width:100%;height:auto;aspect-ratio:1}}
 @media (prefers-reduced-motion:reduce){#logo i b,#jb.ping{animation:none}}
 </style>
@@ -122,8 +136,9 @@ body.watching #act,body.watching #hop{display:none}
     <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2>Reef journal</h2>
     <p class="sub" id="jsub"></p>
+    <div id="favs"></div>
     <div id="cards"></div>
-    <div id="detail"><img id="dimg" alt=""><div><div class="n" id="dname" style="font-weight:600;font-size:22px"></div><div class="k" id="dkind" style="color:#6a7b80"></div><div id="dlikes" style="margin-top:6px"></div><p class="note" id="dnote"></p></div></div>
+    <div id="detail"><img id="dimg" alt=""><div><div class="n" id="dname" style="font-weight:600;font-size:22px"></div><div class="k" id="dkind" style="color:#6a7b80"></div><div id="dlikes" style="margin-top:6px"></div><div id="dbond"></div><p class="note" id="dnote"></p><div id="dextra"></div></div></div>
     <p id="sights"></p>
     <p class="sub" style="margin:14px 0 0;font-size:13px">Progress is kept in this browser. <button id="reset" style="text-decoration:underline;color:#1d4a5c;min-height:44px">Start a fresh reef</button></p>
   </div>
@@ -132,6 +147,13 @@ body.watching #act,body.watching #hop{display:none}
   <div class="paper">
     <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="lettertxt"></div>
+  </div>
+</div>
+
+<div id="story" class="sheet" role="dialog" aria-label="From a friend">
+  <div class="paper">
+    <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="storytxt"></div>
   </div>
 </div>
 
@@ -1081,6 +1103,83 @@ function buildFish() {
   return { mesh, fish, active: 18 };
 }
 
+// ---------------------------------------------------------------- little treasures: things to find and keepsakes from friends
+// Each stands on y = 0, is about 0.4 across and faces +z.
+function buildTreasure(kind) {
+  const g = new THREE.Group();
+  if (kind === 'bell') {
+    const p = [[0.01, 0.34], [0.08, 0.33], [0.12, 0.26], [0.14, 0.14], [0.2, 0.05], [0.21, 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
+    const m = M.brass.clone(); m.side = THREE.DoubleSide; mk(new THREE.LatheGeometry(p, 24), m, 0, 0.02, 0, g);
+    mk(new THREE.TorusGeometry(0.05, 0.016, 8, 16), M.brassDark, 0, 0.4, 0, g); mk(new THREE.SphereGeometry(0.045, 10, 8), M.brassDark, 0, 0.05, 0, g);
+  } else if (kind === 'spiral') {
+    const pts = []; for (let i = 0; i <= 60; i++) { const k = i / 60, a = k * TAU * 3.2, r = lerp(0.17, 0.01, k); pts.push(new V3(Math.cos(a) * r, 0.14 + k * 0.3, Math.sin(a) * r)); }
+    const geo = tubeVar(pts, k => lerp(0.13, 0.012, k), 12); strip(geo);
+    vcolor(geo, (c, x, y) => { c.set('#ffd9c2').lerp(C('#e58f86'), 0.5 + 0.5 * Math.sin(y * 42)); });
+    mk(geo, std('#ffffff', { vc: true, phys: true, r: 0.3, cc: 0.7 }), 0, 0, 0, g); g.children[0].rotation.z = -0.25;
+  } else if (kind === 'ribbon' || kind === 'kelpbow') {
+    const m = std(kind === 'ribbon' ? '#ffc93f' : '#58b368', { phys: true, r: 0.5, cc: 0.3 });
+    for (const s of [-1, 1]) {
+      const loop = mk(new THREE.TorusGeometry(0.1, 0.035, 10, 20), m, s * 0.12, 0.24, 0, g); loop.scale.set(1.15, 0.8, 1.2); loop.rotation.z = s * 0.35;
+      mk(tubeVar([new V3(0, 0.22, 0.02), new V3(s * 0.08, 0.12, 0.05), new V3(s * 0.17, 0.03, 0.03)], k => 0.035 - k * 0.012, 8), m, 0, 0, 0, g);
+    }
+    mk(new THREE.SphereGeometry(0.06, 14, 10), m, 0, 0.23, 0.02, g);
+  } else if (kind === 'pebble') {
+    const b = mk(new THREE.SphereGeometry(0.2, 24, 18), std('#a9b6bd', { phys: true, r: 0.6, cc: 0.3 }), 0, 0.15, 0, g); b.scale.set(1.1, 0.78, 0.95);
+    for (const s of [-1, 1]) mk(new THREE.SphereGeometry(0.022, 10, 8), M.eye, s * 0.065, 0.18, 0.175, g, false);
+    const sm = mk(new THREE.TorusGeometry(0.032, 0.008, 6, 14, PI), M.mouth, 0, 0.145, 0.185, g, false); sm.rotation.z = PI;
+  } else if (kind === 'cup') {
+    const p = [[0, 0], [0.1, 0], [0.11, 0.02], [0.15, 0.24], [0.135, 0.24], [0.1, 0.04], [0, 0.04]].map(([x, y]) => new THREE.Vector2(x, y));
+    const m = std('#5b9fd6', { phys: true, r: 0.25, cc: 1, ds: true }); mk(new THREE.LatheGeometry(p, 24), m, 0, 0, 0, g);
+    mk(new THREE.TorusGeometry(0.065, 0.02, 8, 18), m, 0.17, 0.13, 0, g); mk(new THREE.SphereGeometry(0.035, 10, 8), std('#c98b4a'), 0.02, 0.07, 0.02, g, false);
+  } else if (kind === 'garden') {
+    const p = [[0, 0], [0.12, 0], [0.2, 0.09], [0.18, 0.09], [0, 0.05]].map(([x, y]) => new THREE.Vector2(x, y));
+    mk(new THREE.LatheGeometry(p, 24), std('#f3ead6', { phys: true, r: 0.35, cc: 0.6, ds: true }), 0, 0, 0, g);
+    const R = rng(5), moss = []; for (let i = 0; i < 9; i++) { const a = R() * TAU, r = R() * 0.1; moss.push(sph(0.05 + R() * 0.03, Math.cos(a) * r, 0.1, Math.sin(a) * r, 1, 0.8, 1, 10, 8)); }
+    mk(merge(moss), std('#6fbf5a', { r: 0.9 }), 0, 0, 0, g);
+    mk(tubeVar([new V3(0, 0.1, 0), new V3(0.02, 0.22, 0), new V3(0, 0.32, 0.02)], () => 0.012, 6), std('#4f9a48'), 0, 0, 0, g);
+    const pet = []; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; pet.push(sph(0.035, Math.cos(a) * 0.042, 0.33 + Math.sin(a) * 0.042, 0.03, 1, 1, 0.5, 10, 8)); }
+    mk(merge(pet), std('#ff9ec4', { r: 0.5 }), 0, 0, 0, g); mk(new THREE.SphereGeometry(0.026, 10, 8), std('#ffd75e'), 0, 0.33, 0.045, g, false);
+  } else if (kind === 'button') {
+    const b = new THREE.Group(); b.position.y = 0.2; b.rotation.x = -0.25; g.add(b);
+    mk(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 32), M.brass, 0, 0, 0, b).rotation.x = PI / 2; mk(new THREE.TorusGeometry(0.17, 0.028, 10, 32), M.brass, 0, 0, 0.025, b);
+    for (const x of [-1, 1]) for (const y of [-1, 1]) mk(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 12), M.leather, x * 0.05, y * 0.05, 0.022, b, false).rotation.x = PI / 2;
+  } else if (kind === 'glass') {
+    const geo = new THREE.IcosahedronGeometry(0.17, 3); geo.scale(1.15, 0.95, 0.5);
+    const m = new THREE.MeshPhysicalMaterial({ color: '#4fa8e8', roughness: 0.35, transparent: true, opacity: 0.85, clearcoat: 0.5, emissive: '#2f7fd0', emissiveIntensity: 0.35 });
+    const o = mk(geo, m, 0, 0.17, 0, g); o.rotation.z = 0.4;
+  } else if (kind === 'hat') {
+    const m = std('#ff6fae', { phys: true, r: 0.6, sheen: 0.6 });
+    mk(new THREE.CylinderGeometry(0.2, 0.21, 0.025, 28), m, 0, 0.02, 0, g); mk(new THREE.SphereGeometry(0.12, 20, 12, 0, TAU, 0, PI / 2), m, 0, 0.03, 0, g).scale.y = 1.15;
+    mk(new THREE.TorusGeometry(0.12, 0.018, 8, 26), std('#ffd75e', { r: 0.4 }), 0, 0.05, 0, g).rotation.x = PI / 2;
+    const fr = []; for (let i = 0; i < 7; i++) { const a = i / 7 * PI; fr.push(sph(0.03, 0.1 + Math.cos(a) * 0.05, 0.14 + Math.sin(a) * 0.1, 0.05, 1, 1.3, 0.6, 8, 6)); }
+    mk(merge(fr), std('#ff9f43', { r: 0.5, em: '#ff7a20', ei: 0.15 }), 0, 0, 0, g);
+  } else if (kind === 'pearl') {
+    const m = new THREE.MeshPhysicalMaterial({ color: '#fdf3ff', roughness: 0.15, clearcoat: 1, emissive: '#bfe9ff', emissiveIntensity: 0.45 }); mk(new THREE.SphereGeometry(0.16, 28, 20), m, 0, 0.16, 0, g);
+  } else if (kind === 'jar') {
+    const p = [[0, 0], [0.13, 0], [0.15, 0.03], [0.15, 0.24], [0.1, 0.3], [0.1, 0.33]].map(([x, y]) => new THREE.Vector2(x, y));
+    mk(new THREE.LatheGeometry(p, 24), new THREE.MeshPhysicalMaterial({ color: '#bfeaf5', roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }), 0, 0, 0, g, false);
+    mk(new THREE.CylinderGeometry(0.105, 0.1, 0.07, 18), std('#b5875a', { r: 0.9 }), 0, 0.35, 0, g);
+    mk(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshStandardMaterial({ color: '#c9fff4', emissive: '#7ff5e2', emissiveIntensity: 1.3 }), 0, 0.13, 0, g, false);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#8ff5e4', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.5 })); h.scale.setScalar(0.75); h.position.y = 0.14; g.add(h);
+  }
+  return g;
+}
+
+// a driftwood shelf by the front path, with a place for every friend's keepsake
+function buildShelf() {
+  const g = new THREE.Group(), R = rng(31), wood = std('#b99772', { r: 0.9 }), dark = std('#8d6d50', { r: 0.95 });
+  g.position.copy(new V3(-2.9, 0, 7.6).applyEuler(home.g.rotation)).add(home.g.position); g.position.y = groundH(g.position.x, g.position.z);
+  g.rotation.y = home.g.rotation.y + PI - 0.35;
+  for (const s of [-1, 1]) mk(tubeVar([new V3(s * 1.12, -0.3, 0), new V3(s * (1.12 + R() * 0.08), 0.7, -0.05), new V3(s * 1.08, 1.75, -0.12)], k => 0.1 - k * 0.035, 9), dark, 0, 0, 0, g);
+  const plank = (y, z) => { const b = new THREE.CapsuleGeometry(0.2, 2.3, 6, 14); b.rotateZ(PI / 2); b.scale(1, 0.26, 1.05); mk(b, wood, 0, y, z, g).receiveShadow = true; };
+  plank(0.5, 0.06); plank(1.15, -0.02);
+  mk(new THREE.SphereGeometry(0.09, 12, 8), std('#ff9ea8', { r: 0.6 }), -1.08, 1.78, -0.1, g); mk(new THREE.SphereGeometry(0.06, 12, 8), std('#ffd166', { r: 0.6 }), 1.09, 1.77, -0.1, g);
+  const items = {};
+  ORDER.forEach((id, i) => { const t = buildTreasure(BONDS[id].gift.kind), top = i < 4; t.position.set(((i % 4) - 1.5) * 0.56, top ? 1.2 : 0.55, top ? 0 : 0.08); t.scale.setScalar(1.12); t.visible = false; g.add(t); items[id] = t; });
+  scene.add(g); colliders.push({ x: g.position.x, z: g.position.z, r: 0.85 });
+  return { g, items };
+}
+
 // ---------------------------------------------------------------- creature roster and lines
 const LINES = {
   shelby: { name: 'Shelby', kind: 'Hermit crab', likes: 'A good doorstep', note: 'Lives by the front door. Has opinions about shells.', hint: 'Lives right by your front door.',
@@ -1134,9 +1233,123 @@ const NOTES = [
   "Mended the old foghorn. It sounds like a cow with a cold. I love it.",
 ];
 
+// ---------------------------------------------------------------- friendship: favours, stories, keepsakes and closer chat
+// Favours come in three kinds:
+//   find: something is lying on the sand at `at`; pick it up and bring it back
+//   tell: pass a message on to another friend, then come back with the reply
+//   sit:  stand still at `at` for a moment, then come back
+// `chat` holds lines that unlock at good, close and best friends. Each is said once first, then joins the usual lines.
+const BONDS = {
+  shelby: {
+    favours: [
+      { t: 'find', kind: 'bell', at: [1, 4], ask: "My doorbell's rolled off again. It's a little brass one. Could you look out on the sand, just past the path?", hint: 'a little brass bell, on the sand past the path', got: 'A little brass bell. Shelby will be pleased.', thanks: "Ding! Oh, that's the one. Now I'll know when I'm visiting." },
+      { t: 'tell', to: 'wisp', ask: "Would you ask Wisp if the kelp's keeping them up? It creaks something terrible on my side.", hint: 'a question for Wisp, in the kelp near home', reply: "The creaking? That's not the kelp, that's me stretching. Tell Shelby I'm sorry!", thanks: "It was Wisp the whole time? Well. I'll sleep better knowing it's a friend." },
+      { t: 'sit', at: [3, -21.5], ask: "I've never seen the arch. It's a long way, sideways. Would you go and stand under it for me, and tell me what it's like?", hint: 'a quiet moment under the arch', got: 'Big and still, with the light coming through.', thanks: "Big, still and full of light. I can picture it perfectly. That's nearly as good as going." },
+    ],
+    gift: { kind: 'spiral', name: 'A spiral shell', text: "I found it. The spiral one, with no one home. I tried it on, of course I did. But it looked at me as if it was waiting for somebody else. I think that's you. It's far too small for you to live in, so you'll have to just enjoy it." },
+    stories: [
+      { title: 'The first doorstep', text: "Before the bell came down, there was only sand here. I had a shell but nowhere to put it. Then one morning there was a great copper thump, and a door.\n\nNobody came out of it for years. I swept the step anyway. You never know when somebody might want to come home." },
+      { title: 'The shell that was too big', text: "My first grown-up shell was enormous. I rattled round in it like a pea. Everyone told me to swap it for a sensible one.\n\nI kept it. I filled the empty bit with things I liked: a good pebble, a song, a bit of blue. One day I noticed that I fitted.\n\nI think that's what you've done with this reef." },
+    ],
+    chat: [["I saved you the warm bit of the step.", "I told the sand about you. It's a good listener, sand."], ["I used to count the days till someone moved in. I've stopped counting.", "If you're ever cold, knock on my shell. I can't let you in, but I'll come out."], ["You're the best neighbour I've had, and I've lived next to a very nice rock."]],
+  },
+  wisp: {
+    favours: [
+      { t: 'find', kind: 'ribbon', at: [8, 20], ask: "I let go of my ribbon. Only for a second! It went off towards the lantern side of home. Could you catch it?", hint: "a yellow ribbon, on the sand behind your home", got: 'A yellow ribbon, still wriggling a bit.', thanks: "My ribbon! I'm going to hold on to it, and hold on to the kelp, and hold on to that feeling." },
+      { t: 'sit', at: [-21, -1], ask: "There's a big old kelp grove out past the pebble garden. Would you stand in it and listen? I want to know if it tells the same stories.", hint: 'a quiet moment in the far kelp grove', got: 'It creaks, slow and low, like someone settling into a chair.', thanks: "Slow and low? Then it's the same story, only told by a grandparent." },
+      { t: 'tell', to: 'puff', ask: "Could you tell Puff that I get wobbly too? I think it might help to know.", hint: 'a kind word for Puff, in the sunny shallows', reply: "Wisp gets wobbly? But they're so good at holding on! Oh. Oh, that's why.", thanks: "They understood? Good. It's nicer being wobbly in company." },
+    ],
+    gift: { kind: 'kelpbow', name: 'A bow of kelp', text: "I measured this piece eleven times and got eleven different answers, so I've stopped measuring and tied it in a bow. It's for when the sea feels too big. You just hold the end. I'll be holding the other one, sort of." },
+    stories: [
+      { title: 'The day I let go', text: "I let go once, on purpose. I wanted to know where the current was always rushing off to.\n\nIt went round the rock, past the arch, over the blue deep, and then it came all the way back here. It had only been going for a walk.\n\nSo now I hold on because I like it, not because I'm frightened. Those feel very different in the tail." },
+      { title: 'What the light wrote', text: "You know how the sun draws on the sand? I've been trying to read it since I was as small as a grain of rice.\n\nYesterday I worked out one word. I'm nearly sure of it.\n\nIt said 'stay'. I looked up, and there you were, plodding along in your big boots." },
+    ],
+    chat: [["I looked one way for you and the other way for you. Both at once!", "The kelp leans a bit when you walk past. It likes you."], ["Can I hold on to your glove for a second? There. That's better.", "I had a big thought today and I saved it to tell you. Then I forgot it. But I saved it!"], ["I used to need the kelp to feel safe. Now I just need to know you're about."]],
+  },
+  puff: {
+    favours: [
+      { t: 'find', kind: 'pebble', at: [16, 5.5], ask: "I had a rock I was practising hellos on. A small round one. I got nervous and it rolled away. Have you seen it, over on the sunny side?", hint: 'a small round pebble, on the sunny side of the shallows', got: "A round pebble. It has a very patient face.", thanks: "That's my rock! Hello, rock. See? I hardly puffed at all." },
+      { t: 'tell', to: 'shelby', ask: "I'd like to visit Shelby, but I don't know what you say at a door. Could you ask for me?", hint: 'a question for Shelby, by your front door', reply: "What do you say at a door? You say 'it's me'. That's all anyone wants to hear.", thanks: "'It's me.' That's only two words. I can do two words!" },
+      { t: 'sit', at: [6.5, -4], ask: "There's an open bit of sand between here and the arch, and it's very... open. Would you stand there and tell me if it's safe?", hint: 'a quiet moment on the open sand towards the arch', got: 'Nothing but warm sand and a bit of sky, wobbling.', thanks: "Just sand and wobbly sky? I might go. Not today. But I might!" },
+    ],
+    gift: { kind: 'pebble', name: 'The hello rock', text: "This is the rock I practised on. I don't need it so much now, because I've got you to say hello to. If you ever feel nervous, you can practise on it too. It's a very good listener and it has never once laughed at me." },
+    stories: [
+      { title: 'The biggest I ever went', text: "Once a whole school of glimmerfish yelled 'surprise!' and I puffed up so big that I floated right to the top. I bobbed there all afternoon like a little moon.\n\nA gull looked at me. I looked at the gull. Neither of us knew what to do, so we just had a nice sit.\n\nThat was the day I found out that scared and lovely can happen at the same time." },
+      { title: "A list of brave things", text: "I've been keeping a list.\n\nOne. Came home, even though it had been a long time. Two. Swam up to someone in very big boots. Three. Said my name.\n\nNumber four is telling you this: I'm still worried ninety per cent of the time. But when you're here it's more like sixty." },
+    ],
+    chat: [["You came back! I mean, of course you did. I wasn't worried. I was a bit worried.", "I said hello to a prawn today. A real one. Out loud."], ["I puffed up yesterday from being happy. I didn't know it did that!", "When you stand still like that, I feel like the whole sea's gone soft."], ["You're my number one brave thing."]],
+  },
+  moss: {
+    favours: [
+      { t: 'sit', at: [22, -16], ask: "There's a kelp grove in the far corner, past my shelf, where I used to nap. I'd like to know if it's still a good spot. Go and be slow in it for me.", hint: 'a slow moment in the far corner kelp', got: 'Quiet, green and exactly the right amount of sway.', thanks: "Still a good spot, then. Some things wait for you. I find that a comfort." },
+      { t: 'find', kind: 'cup', at: [20, -5.5], ask: "I had a little cup I used to carry seeds in, for my garden. Dropped it by the shelf, oh, forty laps ago. No hurry.", hint: 'a small blue cup, near the turtle shelf', got: 'A small blue cup, with one seed still in it.', thanks: "And the seed still in it! Forty laps, and it waited. That's what I like about seeds." },
+      { t: 'tell', to: 'inky', ask: "Tell Inky that I sat on something this morning, and I'm fairly sure it was them. Say it was very comfortable.", hint: 'an apology of sorts for Inky, under the arch', reply: "That was me! I was being a cushion. I've never been so proud.", thanks: "A cushion! Well, I'll be. Best sit I've had all year." },
+    ],
+    gift: { kind: 'garden', name: 'A tiny garden', text: "It's a cutting from my shell. You'll want to put it somewhere with a bit of light and then leave it alone, which is the whole secret of gardening. It won't be in a hurry, so don't you be either. One day you'll look over and it'll be grand." },
+    stories: [
+      { title: 'A hundred and twelve times', text: "I've swum past this reef a hundred and twelve times. The first time it was so bright I had to squint. Then each time a little paler, a little quieter.\n\nOn the hundred and eleventh I nearly didn't look. It's hard to look at a thing you miss.\n\nI'm glad I looked. If you turn away from something, you can't see the day it starts to come back." },
+      { title: 'The way home', text: "Everyone asks how turtles find their way. They think it's a map, or the stars.\n\nIt's smaller than that. When you hatch, you get one breath of the place, and you keep it. That's all. You just keep swimming until the sea smells like that again.\n\nIt smells like that here now. I thought you ought to know." },
+    ],
+    chat: [["You're walking slower than last time. It suits you.", "I've planted something on my shell and named it after you. It's a very sturdy one."], ["I was going to swim on today. Then I thought, what for?", "You remind me of the tide. Quiet about it, but look at what you've moved."], ["Lap one hundred and thirteen can wait. I live here now."]],
+  },
+  inky: {
+    favours: [
+      { t: 'find', kind: 'button', at: [-3, -24], ask: "I've lost a button. A brass one, very handsome. I put it down with arm six, and arm six won't say where. Try behind the arch?", hint: 'a brass button, on the sand behind the arch', got: 'A handsome brass button.', thanks: "Yes! Arm six, apologise to our friend. ...Arm six says sorry." },
+      { t: 'tell', to: 'frill', ask: "I need an opinion on colour, and there's only one expert. Ask Frill whether I'm more of a pink or a plum.", hint: 'a colour question for Frill, in the pebble garden', reply: "Inky? PLUM on weekdays, PINK for parties! Honestly, it's not even close!", thanks: "Plum on weekdays, pink for parties. Finally, some structure in my life." },
+      { t: 'sit', at: [8.5, -24], ask: "I'm going to practise hiding. Go and stand over past the arch, count to three and don't look. Then come and find me.", hint: 'a count to three, on the far side of the arch', got: 'One. Two. Three. Coming, ready or not!', thanks: "You found me! I was a rock. Then I was a slightly different rock. Marvellous game." },
+    ],
+    gift: { kind: 'button', name: 'The brass button', text: "All right, I'll tell you where the button's from. It fell off your suit, the very first day you came down. I picked it up and meant to give it back, but then I'd have had no reason to talk to you. Well, now I've got lots. So here." },
+    stories: [
+      { title: 'A very good hiding place', text: "I'm the best hider on this reef. When it went pale I turned pale too, so nobody would notice I was sad about it. It worked perfectly. Nobody noticed.\n\nThat's the trouble with being good at hiding.\n\nThen you came along, and stopped, and looked straight at a rock, and said hello to it. I've gone a bit pink just thinking about it." },
+      { title: 'Three hearts', text: "People think three hearts must be a lot. But two of them only do the breathing. It's the third one that gets up when somebody arrives.\n\nIt had been having a very long sit-down, that third heart.\n\nThe collection under my rock used to be for things nobody was looking for any more. I might have to call it something else now." },
+    ],
+    chat: [["I've saved you a spot in my collection. Not to keep you. Just to visit.", "I waved at you this morning. With all of them. It was a lot."], ["I tried to turn the colour of your helmet. I got close! I looked like toast.", "I don't hide when I hear your boots now. I just get tidier."], ["All three hearts got up when you walked in. Even the lazy two."]],
+  },
+  sola: {
+    favours: [
+      { t: 'find', kind: 'glass', at: [-17, -15], ask: "Something small and blue fell past me, turning over and over in the light. It came down near the blue deep. Would you see what it was?", hint: 'something small and blue, near the blue deep', got: 'A smooth bit of sea glass, the colour of evening.', thanks: "Sea glass! I thought a piece of sky had come loose. I'm relieved, and a tiny bit sorry." },
+      { t: 'sit', at: [-6.5, -5], ask: "In the middle of the reef there's a place where the light ropes cross. Stand in it for a moment. I want someone else to know how it feels.", hint: 'a quiet moment in the middle of the reef', got: 'Warm on one side, then warm all over.', thanks: "Warm all over. Yes. That's just how I'd have said it." },
+      { t: 'tell', to: 'moss', ask: "Ask Mossback if they'd like to fly with me one evening. I'd go slowly.", hint: 'an invitation for Mossback, over the turtle shelf', reply: "Fly? At my age? ...Tell them yes. Tell them slowly is my favourite speed.", thanks: "They said yes! We'll go when the light turns gold. You must look up." },
+    ],
+    gift: { kind: 'glass', name: 'A piece of sky', text: "It's only sea glass, I know. But I carried it up to the brightest part of the water and held it there all day, and I think some of the light stayed in. Look through it when you miss the sun. I'll be somewhere above you." },
+    stories: [
+      { title: 'The shape on the sand', text: "When I was new, I was frightened of a big dark shape that followed me over the sand. I went fast, it went fast. I turned, it turned.\n\nMum said, 'Fly lower.' So I did, and it came up to meet me, and it was only my own shadow. It fitted me exactly.\n\nI think of that when I see you and your little shadow going about, mending things." },
+      { title: 'Above and below', text: "From above, the reef used to look like a page nobody had drawn on. I'd fly over quickly so as not to feel it.\n\nThen one day there was a dot of colour, and beside it a smaller dot, made of brass.\n\nI've watched you join them up, one after another. I don't think you can see the picture from down there. So I wanted to tell you. It's beautiful." },
+    ],
+    chat: [["I did a loop when I saw you. Did you see? I'll do another.", "Your lamp is the first star I look for."], ["I flew over your house last night, to check the light was on.", "When I bank to the left, that's me waving."], ["The sky's lovely. But this is the bit of it I'd miss."]],
+  },
+  frill: {
+    favours: [
+      { t: 'find', kind: 'hat', at: [-22.5, 7], ask: "DISASTER! My hat blew off! It's tiny and it's gorgeous. It went over behind the garden, and I'd take a week to get there!", hint: 'a tiny, gorgeous hat, behind the pebble garden', got: 'A very tiny hat. Gorgeous, as promised.', thanks: "My HAT! You darling! You absolute submarine! How do I look? Don't answer, I know!" },
+      { t: 'tell', to: 'sola', ask: "Can you ask Sola if they can see me from up there? I've been doing a big wave every morning, just in case!", hint: 'a question for Sola, over the blue deep', reply: "The little orange spark in the garden? I steer by it. Please tell them to keep waving.", thanks: "They STEER by me? I'm a LANDMARK? I need to lie down. I'm already lying down!" },
+      { t: 'sit', at: [-13.5, 8.5], ask: "I'm planning a parade! I need to know if there's a good view from the sand on the lantern side. Go and stand there and be a crowd!", hint: 'a moment as the crowd, on the lantern side of the garden', got: 'A splendid view. You clap politely.', thanks: "A crowd! I heard clapping! Best parade ever, and it was only me and a pebble!" },
+    ],
+    gift: { kind: 'hat', name: 'A tiny, fabulous hat', text: "It's my SECOND best hat, because I'm generous but I'm not silly. It won't fit on your helmet, I checked while you weren't looking. Put it somewhere everyone can see it, and if anybody asks, tell them who your stylist is!" },
+    stories: [
+      { title: 'How I got my colours', text: "Do you want to know a secret? I hatched beige. BEIGE! I was a small beige dot on a small beige rock.\n\nBut there was one orange sponge, and it said I could sit with it. So I did, every day, and bit by bit I went orange too.\n\nThat's how it works, you know. You turn into whoever lets you sit with them. So think about that, next time you're feeling brassy!" },
+      { title: 'When it went quiet', text: "I don't do sad stories. But I'll do half of one.\n\nWhen the garden went pale, I was the only bright thing left, and it turns out it's no fun being fabulous on your own. I went off to look for someone to be fabulous at.\n\nAnyway! Then you came! And that's the other half, and it's a much better half, and I'm in it, and I look wonderful." },
+    ],
+    chat: [["There you are! I did my frills specially!", "I named a pebble after you. It's the shiny one, obviously."], ["I crawled a whole BODY LENGTH towards you when I saw you coming. That's devotion!", "Between us? The turtle asked where I got my look."], ["Everyone should have one person who always looks down and sees them. You're mine!"]],
+  },
+  lumen: {
+    favours: [
+      { t: 'find', kind: 'pearl', at: [-11.5, 20], ask: "...something round is shining near the hollow. I thought it was a cousin. It hasn't answered. Would you look?", hint: 'something round and shining, near the lantern hollow', got: 'A pearl, glowing softly.', thanks: "...a pearl. That's all right. It can be a cousin anyway." },
+      { t: 'sit', at: [-1.5, 19.5], ask: "...there's a dark patch between here and your home. It's a nice dark. Stand in it a little, so it knows you.", hint: 'a quiet moment in the dark between home and the hollow', got: 'A nice dark. It has sparkles in it, if you wait.', thanks: "...it liked you. The dark doesn't say so to everyone." },
+      { t: 'tell', to: 'shelby', ask: "...the one with the shell says we're shy about our lights. Would you say we don't mind being looked at? By friends.", hint: 'a message for Shelby, by your front door', reply: "They don't mind? Oh, I've been looking at my own feet for a week! I'll look up tonight.", thanks: "...I'll glow a bit more on that side, then." },
+    ],
+    gift: { kind: 'jar', name: 'A jar of glow', text: "...I had some light left over. I put it in a jar, because hands are hard for me and I thought jars might be easier for you. It isn't very bright. It's just enough to find the edge of the bed. ...or to know that somebody thought of you." },
+    stories: [
+      { title: 'Blue-black', text: "...in the day I go down where it's always night. It isn't sad there. It's just a long way from anyone.\n\nI used to think I was the only light in the whole sea. Then I came up one evening and saw a small yellow one, bobbing along the sand, bumping into things.\n\n...that was you. You're quite clumsy. I followed you home, to make sure." },
+      { title: 'What glowing is for', text: "...somebody asked me once what the glowing is for. I didn't have an answer. I don't have a brain, so I couldn't look for one.\n\nBut I have a feeling, and I followed it, and it goes like this.\n\n...it's so that when it's very dark, and you think there's nobody, there's somebody. That's all it's for. You do it too." },
+    ],
+    chat: [["...oh, it's you. I got a little brighter. Did you see?", "...I've learned the sound of your boots. Thup, thup, thup."], ["...if you're ever awake too late, I am too.", "...I drifted somewhere in particular today. It was here."], ["...I have a feeling, and I followed it, and it's you."]],
+  },
+};
+const LEVELS = ['New friend', 'Good friend', 'Close friend', 'Best friend'];
+
 // ---------------------------------------------------------------- save state
 const SAVE_KEY = 'weefling-v1';
-const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bottle: '', intro: false, muted: false, whale: 0 });
+const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bond: {}, fav: {}, wish: { day: '', ids: [], done: [] }, bottle: '', intro: false, muted: false, whale: 0 });
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) {} return fresh(); }
 let mainState = loadSave();
 let S = mainState;
@@ -1196,15 +1409,19 @@ function makePortraits() {
     const ps = new THREE.Scene(); ps.environment = scene.environment;
     ps.add(new THREE.HemisphereLight('#bff2ff', '#e8d5b0', 1.6)); const dl = new THREE.DirectionalLight('#fff2d8', 2.6); dl.position.set(2, 4, 3); ps.add(dl);
     const pc = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-    const FR = { shelby: [0.55, 1.0], wisp: [0.7, 1.6], puff: [0.5, 1.15], moss: [0.35, 2.4], inky: [0.6, 1.9], sola: [0.2, 3.4], frill: [0.35, 0.9], lumen: [0.15, 2.0] };
+    // fit each model to the frame, whatever its size
+    const shoot = (root, side, up, room) => {
+      ps.add(root); root.updateMatrixWorld(true); const box = new THREE.Box3();
+      root.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
+      const mid = box.getCenter(new V3()), rad = box.getSize(new V3()).length() / 2;
+      pc.position.set(side, up, 1).normalize().multiplyScalar(rad * room / Math.sin(PI / 12)).add(mid); pc.lookAt(mid);
+      r2.setClearColor(0x000000, 0); r2.render(ps, pc); ps.remove(root); return cv.toDataURL('image/png');
+    };
     for (const id of ORDER) {
       const m = BUILD[id](); m.anim && m.anim(1.2, { moving: 0, happy: 0, puffed: 0, night: 0.2, vis: 1 });
-      ps.add(m.root);
-      const [cy, d] = FR[id]; pc.position.set(d * 0.55, cy + d * 0.25, d); pc.lookAt(0, cy * 0.8, 0);
-      r2.setClearColor(0x000000, 0); r2.render(ps, pc);
-      PORTRAITS[id] = cv.toDataURL('image/png');
-      ps.remove(m.root);
+      PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85);
     }
+    for (const id of ORDER) PORTRAITS['gift-' + id] = shoot(buildTreasure(BONDS[id].gift.kind), 0.3, 0.4, 0.95); // their keepsakes
     r2.dispose(); r2.forceContextLoss && r2.forceContextLoss();
   } catch (e) { console.warn('portraits', e); }
 }
@@ -1245,12 +1462,12 @@ function applyTime(h) {
 }
 
 // ---------------------------------------------------------------- audio
-const AU = { ctx: null, master: null, on: false, pad: null, lastChord: -1, nextSpark: 0 };
+const AU = { ctx: null, master: null, on: false, pad: null };
 function audioStart() {
   if (AU.ctx || TEST) { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); AU.ctx = ctx;
-    const master = ctx.createGain(); master.gain.value = S.muted ? 0 : 0.5; master.connect(ctx.destination); AU.master = master;
+    const master = ctx.createGain(); master.gain.value = S.muted ? 0 : 0.5; const soft = ctx.createDynamicsCompressor(); soft.threshold.value = -14; soft.ratio.value = 4; master.connect(soft); soft.connect(ctx.destination); AU.master = master;
     const verb = ctx.createConvolver(); const len = ctx.sampleRate * 3, ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
     verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.5; verb.connect(wet); wet.connect(master); AU.verb = verb;
@@ -1271,31 +1488,86 @@ function note(freq, when, dur, gain, type = 'sine', dest = null) {
   g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(gain, when + Math.min(0.02, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g); g.connect(dest || AU.master); if (AU.verb) g.connect(AU.verb); o.start(when); o.stop(when + dur + 0.05);
 }
-function padTick(t) {
-  if (!AU.on) return;
-  const ci = Math.floor(t / 9) % CHORDS.length;
-  if (ci !== AU.lastChord) {
-    AU.lastChord = ci; const ctx = AU.ctx, now = ctx.currentTime;
-    const low = nightNow > 0.5 ? -12 : 0;
-    for (const m of CHORDS[ci]) for (const det of [-4, 4]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = det < 0 ? 'sine' : 'triangle'; o.frequency.value = mtof(m + low * (m < 50 ? 0 : 0)); o.detune.value = det;
-      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.045, now + 3); g.gain.setValueAtTime(0.045, now + 7); g.gain.linearRampToValueAtTime(0, now + 11);
-      o.connect(g); g.connect(AU.pad); o.start(now); o.stop(now + 11.2);
+// The music is built in layers that fade in as patches bloom, so a healed reef sounds fuller than a pale one:
+// pads always, then a soft bass, a plucked pattern, a tune, and little high answers once every patch is back.
+const BEAT = 0.75, BAR = 12; // one chord lasts twelve beats
+const PLUCK = [0, 2, 1, 3, 2, 1, 0, 2, 3, 1, 2, 3];
+const TUNE = [ // [beat, note, beats], one line for each chord
+  [[0, 76, 2], [2, 79, 1], [3, 83, 3], [7, 81, 1], [8, 79, 3]],
+  [[0, 76, 2], [3, 72, 1], [4, 74, 2], [6, 76, 4]],
+  [[0, 81, 2], [2, 79, 1], [3, 76, 3], [7, 77, 1], [8, 76, 3]],
+  [[0, 74, 2], [2, 76, 1], [3, 79, 2], [6, 74, 5]],
+];
+const music = { life: 0, swell: 0, step: 0, next: 0, last: 0 };
+const layer = (from, to) => smooth(from, to, music.life);
+function swellMusic() { music.swell = 1; } // called when a patch blooms
+function padTick() {
+  if (!AU.on || AU.ctx.state !== 'running') return;
+  const now = AU.ctx.currentTime, dt = Math.min(1, now - music.last); music.last = now;
+  music.life = damp(music.life, Object.keys(S.restored).length, 0.35, dt);
+  music.swell = Math.max(0, music.swell - dt / 14);
+  const night = nightNow > 0.5, open = (night ? 620 : 950) + music.life * 110 + music.swell * 1700;
+  AU.pad.frequency.setTargetAtTime(open, now, 0.8);
+  if (music.next < now - 0.5) music.next = now + 0.1; // the tab was asleep: carry on from here
+  while (music.next < now + 0.3) { musicBeat(music.step++, music.next, night); music.next += BEAT; }
+}
+function musicBeat(step, at, night) {
+  const beat = step % BAR, ci = Math.floor(step / BAR) % CHORDS.length, chord = CHORDS[ci], ctx = AU.ctx;
+  const quiet = night ? 0.65 : 1, lift = 1 + music.swell * 0.7;
+  if (beat === 0) {
+    const notes = layer(1, 3) > 0.5 ? chord.concat(chord[1] + 19) : chord, len = BEAT * BAR; // the extra note opens the chord up
+    for (const m of notes) for (const det of [-4, 4]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), v = 0.036 * lift * (0.85 + music.life * 0.03); o.type = det < 0 ? 'sine' : 'triangle'; o.frequency.value = mtof(m); o.detune.value = det;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + 3); g.gain.setValueAtTime(v, at + len - 2); g.gain.linearRampToValueAtTime(0, at + len + 2);
+      o.connect(g); g.connect(AU.pad); o.start(at); o.stop(at + len + 2.2);
     }
-    AU.pad.frequency.setTargetAtTime(nightNow > 0.5 ? 650 : 1200, now, 2);
   }
-  if (t > AU.nextSpark) {
-    const life = Object.keys(S.restored).length;
-    AU.nextSpark = t + (8 - life) * 0.8 + Math.random() * 3;
-    const scale = [72, 74, 76, 79, 81, 84, 86, 88];
-    note(mtof(scale[Math.floor(Math.random() * scale.length)]), AU.ctx.currentTime, 2.2, 0.04 + life * 0.005);
+  const bass = layer(0.4, 1.6); if (bass > 0.05 && (beat === 0 || beat === 6)) note(mtof(chord[0] - (beat ? 5 : 0)), at, 4.2, 0.11 * bass * quiet, 'sine');
+  const pluck = layer(1.6, 3.2) * (night ? (beat % 2 ? 0 : 0.7) : 1); if (pluck > 0.05) note(mtof(chord[PLUCK[beat]] + 12), at + (beat % 2) * 0.02, 1.5, (beat % 3 ? 0.042 : 0.06) * pluck * lift, 'triangle');
+  const tune = layer(3.4, 5); if (tune > 0.05 && Math.floor(step / (BAR * 4)) % 2 === 0) for (const [b, m, len] of TUNE[ci]) if (b === beat) { note(mtof(m), at, len * BEAT + 1.2, 0.085 * tune * quiet); note(mtof(m + 12), at, len * BEAT * 0.6, 0.02 * tune * quiet); }
+  const answer = layer(5, 6); if (answer > 0.3 && beat % 3 === 2 && Math.random() < 0.45) note(mtof(chord[1 + Math.floor(Math.random() * 3)] + 24), at + BEAT / 2, 2.4, 0.034 * answer);
+  if (music.life < 3 && Math.random() < 0.09 + music.life * 0.05) note(mtof([72, 74, 76, 79, 81, 84][Math.floor(Math.random() * 6)]), at, 2.2, 0.04); // a stray sparkle while it is still quiet
+}
+
+// Creature voices: a few soft syllables of made-up babble, shaped by who is talking and how long the line is.
+// base: pitch, span: how far it wanders, len and gap: seconds, glide: bend within a syllable, wob: wobble depth, cut: brightness
+const VOICES = {
+  shelby: { type: 'square', base: 57, span: 5, len: 0.07, gap: 0.12, glide: -3, cut: 900, vol: 0.1 },
+  wisp: { type: 'sine', base: 79, span: 7, len: 0.16, gap: 0.16, glide: 1, wob: 0.5, rate: 9, cut: 4000, vol: 0.075 },
+  puff: { type: 'sine', base: 70, span: 6, len: 0.1, gap: 0.14, glide: 7, cut: 2500, vol: 0.11 },
+  moss: { type: 'triangle', base: 43, span: 4, len: 0.3, gap: 0.31, glide: -2, cut: 700, vol: 0.2 },
+  inky: { type: 'triangle', base: 62, span: 6, len: 0.13, gap: 0.14, glide: 4, wob: 1.2, rate: 17, cut: 1500, vol: 0.12, third: 4 },
+  sola: { type: 'sine', base: 64, span: 9, len: 0.5, gap: 0.4, glide: 5, wob: 0.25, rate: 5, cut: 3000, vol: 0.09 },
+  frill: { type: 'triangle', base: 84, span: 8, len: 0.06, gap: 0.085, glide: 4, cut: 5000, vol: 0.065 },
+  lumen: { type: 'sine', base: 74, span: 5, len: 0.6, gap: 0.5, glide: -1, wob: 0.2, rate: 4, cut: 6000, vol: 0.055, third: 12 },
+};
+function voice(id, text) {
+  if (!AU.on) return;
+  const v = VOICES[id], ctx = AU.ctx, R = rng(text.length * 131 + text.charCodeAt(text.length >> 1)), n = clamp(Math.round(Math.min(2.6, text.length * 0.03) / v.gap), 3, 18);
+  const steps = [0, 2, 4, 7, 9, 12], asks = /\?/.test(text), out = ctx.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = v.cut; out.connect(AU.master);
+  const wet = ctx.createGain(); wet.gain.value = 0.35; out.connect(wet); wet.connect(AU.verb);
+  let at = ctx.currentTime + 0.12;
+  for (let i = 0; i < n; i++) {
+    const end = i / (n - 1), tail = asks ? smooth(0.7, 1, end) * 5 : -smooth(0.6, 1, end) * 3, len = v.len * (0.8 + R() * 0.5) * (i === n - 1 ? 1.6 : 1);
+    const m = v.base + steps.filter(s => s <= v.span)[Math.floor(R() * steps.filter(s => s <= v.span).length)] + tail;
+    for (const add of v.third ? [0, v.third] : [0]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = v.type;
+      o.frequency.setValueAtTime(mtof(m + add), at); o.frequency.exponentialRampToValueAtTime(mtof(m + add + v.glide), at + len);
+      if (v.wob) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = v.rate; lg.gain.value = v.wob * 100; l.connect(lg); lg.connect(o.detune); l.start(at); l.stop(at + len + 0.05); }
+      const vol = v.vol * (add ? 0.4 : 1) * (0.75 + R() * 0.25);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + len * 0.25); g.gain.linearRampToValueAtTime(0, at + len);
+      o.connect(g); g.connect(out); o.start(at); o.stop(at + len + 0.05);
+    }
+    at += v.gap * (0.85 + R() * 0.3) + (R() < 0.18 ? v.gap * 0.7 : 0);
   }
 }
 function sfx(kind, x = 0) {
   if (!AU.on) return; const now = AU.ctx.currentTime;
   if (kind === 'chime') [72, 76, 79, 83, 84, 88].forEach((m, i) => note(mtof(m), now + i * 0.12, 2.4, 0.09));
-  if (kind === 'hello') { note(mtof(76 + x), now, 0.6, 0.1, 'triangle'); note(mtof(81 + x), now + 0.12, 0.8, 0.09, 'triangle'); }
   if (kind === 'friend') [79, 83, 86, 91].forEach((m, i) => note(mtof(m + x * 0), now + i * 0.09, 1.6, 0.08));
+  if (kind === 'bond') [72, 76, 79, 84, 88, 91].forEach((m, i) => note(mtof(m), now + i * 0.16, 2.8, 0.075, i % 2 ? 'sine' : 'triangle'));
+  if (kind === 'find') [79, 84, 88].forEach((m, i) => note(mtof(m), now + i * 0.08, 1.4, 0.07, 'triangle'));
+  if (kind === 'bloom') { swellMusic(); [60, 64, 67, 71, 74, 76, 79, 83, 86, 88].forEach((m, i) => note(mtof(m), now + i * 0.17, 3.6, 0.03 + i * 0.004, 'triangle')); [48, 55].forEach(m => note(mtof(m), now, 5, 0.08)); }
   if (kind === 'bubble') note(300 + Math.random() * 300, now, 0.12, 0.03, 'sine');
   if (kind === 'hop') note(180, now, 0.3, 0.05, 'sine');
   if (kind === 'puff') { note(220, now, 0.25, 0.07, 'square'); note(160, now + 0.05, 0.3, 0.05, 'sine'); }
@@ -1307,11 +1579,13 @@ function sfx(kind, x = 0) {
 let toastT = 0;
 function toast(msg, dur = 3.2) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); toastT = dur; }
 const say = { el: $('say'), who: null, t: 0 };
-function speak(c, text) { $('sayn').textContent = LINES[c.id].name; $('sayt').textContent = text; say.who = c; say.t = Math.max(4, text.length * 0.07); say.el.classList.add('on'); }
+function speak(c, text) { $('sayn').textContent = LINES[c.id].name; $('sayt').textContent = text; say.who = c; say.t = Math.max(4, text.length * 0.07); say.el.classList.add('on'); voice(c.id, text); }
 const ICON = {
   tend: '<path d="M12 20v-7"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>',
   hello: '<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0v6M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 6 17l-2-3.5a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   chat: '<path d="M4 6h16v10H9l-5 4z"/>',
+  heart: '<path d="M12 20C2 13 4 5 9 5c2 0 3 2 3 3 0-1 1-3 3-3 5 0 7 8-3 15z"/>',
+  pick: '<path d="M12 3v10M8 9l4 4 4-4M4 14c0 4 3 6 8 6s8-2 8-6"/>',
   read: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
 };
 const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
@@ -1324,14 +1598,15 @@ function renderJournal() {
   $('cards').innerHTML = ORDER.map(id => {
     const L = LINES[id], f = S.friends[id], src = PORTRAITS[id];
     const img = src ? `<img src="${src}" alt="${f ? L.name + ', ' + L.kind : 'Someone not yet met'}">` : '<div class="ph"></div>';
-    return `<button class="card${f ? '' : ' unk'}" data-id="${id}">${img}<span class="n">${f ? L.name : '???'}</span><span class="k">${f ? L.kind : L.hint}</span></button>`;
+    return `<button class="card${f ? '' : ' unk'}" data-id="${id}">${img}<span class="n">${f ? L.name : '???'}</span><span class="k">${f ? L.kind : L.hint}</span>${f ? heartsRow(id) : ''}</button>`;
   }).join('');
+  const fl = favourList(); $('favs').innerHTML = fl ? '<h3>Little favours</h3><ul>' + fl + '</ul>' : '';
   $('sights').textContent = 'Glimmerfish in the school: ' + school.active + (S.whale ? ' · The old whale: heard ' + S.whale + (S.whale === 1 ? ' time' : ' times') : '');
 }
 function showDetail(id) {
   const L = LINES[id], d = $('detail');
   if (!S.friends[id]) { d.classList.remove('on'); return; }
-  $('dimg').src = PORTRAITS[id] || ''; $('dimg').alt = L.name; $('dname').textContent = L.name; $('dkind').textContent = L.kind; $('dlikes').textContent = 'Likes: ' + L.likes; $('dnote').textContent = L.note; d.classList.add('on');
+  $('dimg').src = PORTRAITS[id] || ''; $('dimg').alt = L.name; $('dname').textContent = L.name; $('dkind').textContent = L.kind; $('dlikes').textContent = 'Likes: ' + L.likes; $('dnote').textContent = L.note; $('dbond').innerHTML = heartsRow(id) + '<span>' + LEVELS[levelOf(id)] + '</span>'; $('dextra').innerHTML = friendExtras(id); d.dataset.id = id; d.classList.add('on'); d.scrollIntoView && d.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
 // ---------------------------------------------------------------- game state
@@ -1353,6 +1628,139 @@ function applyState() {
   $('jcount').textContent = friendCount();
 }
 
+// ---------------------------------------------------------------- friendships that grow
+// S.bond[id]: p points, day last chatted, lv level already celebrated, n next favour, h closer lines heard
+// S.fav[id]:  a favour under way: i which one, got true once it is ready to hand back
+// S.wish:     who is hoping for a favour today (two a day)
+// Nothing here ever goes down. Time away costs nothing, and a favour waits as long as it needs to.
+const favDef = id => BONDS[id].favours[S.fav[id].i];
+function bond(id) { return S.bond[id] || (S.bond[id] = { p: 0, day: '', lv: 0, n: 0, h: 0 }); }
+const steps = () => watch.on ? [1, 3, 99] : [3, 7, 12]; // the demo shows a keepsake without the wait
+function levelOf(id) { const p = S.bond[id] ? S.bond[id].p : 0; return steps().filter(n => p >= n).length; }
+const rewardDue = id => !!S.friends[id] && levelOf(id) > bond(id).lv;
+const deliverFor = id => ORDER.find(o => S.fav[o] && !S.fav[o].got && favDef(o).t === 'tell' && favDef(o).to === id);
+const wishing = id => S.wish.ids.includes(id) && !S.fav[id] && !S.wish.done.includes(id) && S.friends[id] && nextFavour(id) >= 0;
+
+function nextFavour(id) {
+  for (let k = 0; k < 3; k++) { const i = (bond(id).n + k) % 3, f = BONDS[id].favours[i]; if (f.t !== 'tell' || S.friends[f.to]) return i; }
+  return -1;
+}
+function pickWishes() {
+  const w = S.wish, today = todayKey();
+  if (w.day !== today) { w.day = today; w.done = []; w.ids = ORDER.filter(id => S.fav[id] && id !== 'lumen'); }
+  if (w.ids.length >= 2) return;
+  const free = ORDER.filter(id => S.friends[id] && !w.ids.includes(id) && !S.fav[id] && (id !== 'lumen' || nightNow > 0.55) && nextFavour(id) >= 0).sort((a, b) => bond(a).n - bond(b).n);
+  if (free.length) { w.ids.push(...free.slice(0, 2 - w.ids.length)); save(); }
+}
+function warm(id, n) {
+  const was = levelOf(id); bond(id).p += n; const now = levelOf(id);
+  if (now > was) { const c = creatures[id]; c.happy = 2.4; burstHearts(c, 16); setTimeoutGame(1.2, () => { sfx('bond'); toast('You and ' + LINES[id].name + ' are ' + LEVELS[now].toLowerCase() + 's now.'); }); }
+}
+function burstHearts(c, n) { for (let i = 0; i < n; i++) hearts.emit(c.pos.x + (Math.random() - 0.5) * 0.5, c.pos.y + c.model.headY * 0.7, c.pos.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, WHITE, 0.32, 1.8, 2); }
+
+// what a chat with a friend would do right now, which also names the action button
+function chatKind(id) {
+  if (rewardDue(id)) return bond(id).lv === 1 ? 'gift' : 'story';
+  if (S.fav[id] && S.fav[id].got) return 'thanks';
+  if (deliverFor(id)) return 'deliver';
+  if (wishing(id)) return 'wish';
+  return 'chat';
+}
+const CHAT_LABEL = { gift: 'Gift', story: 'Listen', thanks: 'Hand over', deliver: 'Pass it on', wish: 'Ask', chat: 'Chat' };
+function friendChat(c) { // returns the line to say
+  const id = c.id, B = BONDS[id], b = bond(id), kind = chatKind(id), today = todayKey();
+  if (b.day !== today) { b.day = today; warm(id, 1); }
+  if (kind === 'gift' || kind === 'story') {
+    b.lv++; const lv = b.lv;
+    if (kind === 'gift') { sfx('chime'); if (watch.on) { toast(LINES[id].name + ' gave you a keepsake: ' + lower(B.gift.name) + '.'); } else setTimeoutGame(1.1, () => showGift(id)); return 'This is for you.'; }
+    if (watch.on) return id === 'lumen' ? '...I like it when you visit.' : 'I like it when you visit.';
+    setTimeoutGame(1.1, () => showStory(id, lv === 1 ? 0 : 1)); return id === 'lumen' ? '...sit with me a moment?' : 'Sit with me a moment?';
+  }
+  if (kind === 'thanks') {
+    const f = favDef(id); b.n = S.fav[id].i + 1; delete S.fav[id]; if (!S.wish.done.includes(id)) S.wish.done.push(id);
+    burstHearts(c, 10); sfx('friend'); warm(id, 2); return f.thanks;
+  }
+  if (kind === 'deliver') { const from = deliverFor(id), f = favDef(from); S.fav[from].got = true; setTimeoutGame(4.5, () => toast('Take the news back to ' + LINES[from].name + '.')); return f.reply; }
+  if (kind === 'wish') { S.fav[id] = { i: nextFavour(id), got: false }; c.told = true; return favDef(id).ask; }
+  if (S.fav[id] && !c.told) { c.told = true; return favDef(id).ask; }
+  c.told = false;
+  const near = B.chat.slice(0, levelOf(id)).flat();
+  if (b.h < near.length) return near[b.h++];
+  const L = LINES[id], pool = (nightNow > 0.55 && L.night.length ? L.night.concat(L.day.slice(0, 2)) : L.day).concat(near);
+  const i = (S.chat[id] || 0) % pool.length; S.chat[id] = (S.chat[id] || 0) + 1; return pool[i];
+}
+
+// ---- things on the sand, and quiet spots
+const treasures = {}; // built the first time each is needed
+function finds() { return ORDER.filter(id => S.fav[id] && !S.fav[id].got && favDef(id).t === 'find'); }
+function spotFor(id) { const [x, z] = favDef(id).at; return tmpS.set(x, groundH(x, z), z); }
+const tmpS = new V3();
+function pickUp(id) {
+  const f = favDef(id), p = spotFor(id); S.fav[id].got = true; save(); sfx('find'); D.wave = 0.9; D.yaw = Math.atan2(p.x - D.pos.x, p.z - D.pos.z);
+  for (let i = 0; i < 18; i++) glow.emit(p.x, p.y + 0.3, p.z, (Math.random() - 0.5) * 1.6, 0.6 + Math.random(), (Math.random() - 0.5) * 1.6, C('#ffe6a0').multiplyScalar(1.7), 0.14, 1.2);
+  toast(f.got, 4);
+}
+function buildMarks() {
+  const draw = (inner) => canvasTex(128, (g, s) => {
+    g.clearRect(0, 0, s, s); g.fillStyle = '#fff6e2'; g.beginPath(); g.arc(64, 54, 42, 0, TAU); g.fill(); g.beginPath(); g.moveTo(50, 90); g.lineTo(64, 114); g.lineTo(78, 90); g.fill(); inner(g);
+  });
+  const tex = {
+    wish: draw(g => { g.fillStyle = '#e79a3c'; for (const x of [44, 64, 84]) { g.beginPath(); g.arc(x, 54, 7, 0, TAU); g.fill(); } }),
+    heart: draw(g => { g.fillStyle = '#ff6f98'; g.beginPath(); g.moveTo(64, 80); g.bezierCurveTo(28, 56, 36, 30, 52, 32); g.bezierCurveTo(60, 33, 63, 38, 64, 43); g.bezierCurveTo(65, 38, 68, 33, 76, 32); g.bezierCurveTo(92, 30, 100, 56, 64, 80); g.fill(); }),
+  };
+  const out = {};
+  for (const id of ORDER) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.wish, color: '#dcdcdc', transparent: true, depthWrite: false, fog: false })); s.visible = false; scene.add(s); out[id] = s; }
+  return { tex, s: out };
+}
+const shelf = buildShelf(), marks = buildMarks();
+let wishT = 0;
+function friendshipTick(dt, t) {
+  if (G.mode !== 'play') return;
+  wishT -= dt; if (wishT <= 0) { wishT = 1; pickWishes(); }
+  for (const id of ORDER) {
+    const c = creatures[id], m = marks.s[id], kind = S.friends[id] ? chatKind(id) : 'chat';
+    m.visible = kind !== 'chat' && c.present && !c.arrive && c.vis > 0.5 && !(say.t > 0 && say.who === c);
+    if (m.visible) { m.material.map = kind === 'wish' ? marks.tex.wish : marks.tex.heart; m.position.set(c.pos.x, c.pos.y + c.model.headY + 0.5 + Math.sin(t * 2.2 + c.h.x) * 0.06, c.pos.z); m.scale.setScalar(0.62); }
+    shelf.items[id].visible = !!S.bond[id] && S.bond[id].lv >= 2;
+    const f = S.fav[id] && !S.fav[id].got ? favDef(id) : null;
+    const tr = treasures[id]; if (tr && (!f || f.t !== 'find')) tr.visible = false;
+    if (!f || f.t === 'tell') continue;
+    const p = spotFor(id);
+    if (f.t === 'find') {
+      let o = tr; if (!o) { o = treasures[id] = buildTreasure(f.kind); o.scale.setScalar(1.5); scene.add(o); }
+      o.visible = true; o.position.set(p.x, p.y + 0.1 + Math.sin(t * 1.7) * 0.05, p.z); o.rotation.y = t * 0.6;
+      if (Math.random() < dt * 5) glow.emit(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.2, p.z + (Math.random() - 0.5) * 0.5, 0, 0.7, 0, C('#ffe6a0').multiplyScalar(1.5), 0.11, 2.6);
+      if (Math.random() < dt * 0.9) bubbles.emit(p.x, p.y + 0.3, p.z, 0, 0.6, 0, WHITE, 0.16, 4, 1);
+    } else {
+      if (Math.random() < dt * 14) { const a = Math.random() * TAU; glow.emit(p.x + Math.cos(a) * 1.7, groundH(p.x + Math.cos(a) * 1.7, p.z + Math.sin(a) * 1.7) + 0.08, p.z + Math.sin(a) * 1.7, 0, 0.35, 0, C('#bff4ff').multiplyScalar(1.5), 0.11, 1.8); }
+      if (D.mode === 'walk' && D.still > 2.2 && Math.hypot(D.pos.x - p.x, D.pos.z - p.z) < 2.2) { S.fav[id].got = true; save(); sfx('find'); toast(f.got, 4); }
+    }
+  }
+}
+
+// ---- keepsake and story pages
+const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+function page(title, text, img, foot) {
+  $('storytxt').innerHTML = (img ? `<img src="${img}" alt="">` : '') + `<h3>${title}</h3>` + text.split('\n\n').map(p => `<p>${p}</p>`).join('') + (foot ? `<p class="foot">${foot}</p>` : '');
+  close('journal'); open('story');
+}
+function showGift(id) { const g = BONDS[id].gift; page(g.name, g.text, PORTRAITS['gift-' + id], 'From ' + LINES[id].name + '. It’s on the shelf by your front path.'); }
+function showStory(id, i) { const s = BONDS[id].stories[i]; page(s.title, s.text, PORTRAITS[id], LINES[id].name); }
+const HEART_SVG = on => `<svg viewBox="0 0 24 24" class="hrt${on ? ' on' : ''}"><path d="M12 20C2 13 4 5 9 5c2 0 3 2 3 3 0-1 1-3 3-3 5 0 7 8-3 15z"/></svg>`;
+const heartsRow = id => { const n = levelOf(id); return `<span class="hearts" role="img" aria-label="${LEVELS[n]}">${[0, 1, 2].map(i => HEART_SVG(i < n)).join('')}</span>`; };
+function favourList() {
+  return ORDER.filter(id => S.fav[id] || (S.friends[id] && wishing(id))).map(id => {
+    const n = LINES[id].name;
+    if (!S.fav[id]) return `<li><b>${n}</b> looks like they’d love to ask you something.</li>`;
+    return S.fav[id].got ? `<li><b>${n}</b> is waiting to hear how it went.</li>` : `<li><b>For ${n}:</b> ${favDef(id).hint}.</li>`;
+  }).join('');
+}
+function friendExtras(id) {
+  const lv = bond(id).lv, B = BONDS[id];
+  return (lv >= 2 ? `<button class="chip" data-gift="${id}">${PORTRAITS['gift-' + id] ? `<img src="${PORTRAITS['gift-' + id]}" alt="">` : ''}${B.gift.name}</button>` : '') +
+    (lv >= 1 ? `<button class="chip" data-story="0">${B.stories[0].title}</button>` : '') + (lv >= 3 ? `<button class="chip" data-story="1">${B.stories[1].title}</button>` : '');
+}
+
 // ---------------------------------------------------------------- actions
 function nearestAction() {
   if (D.mode !== 'walk' || G.mode !== 'play') return null;
@@ -1361,8 +1769,9 @@ function nearestAction() {
   for (const id of ORDER) {
     const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5) continue;
     const d = c.pos.distanceTo(D.pos.clone().setY(D.pos.y + 1.0));
-    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? 'Chat' : 'Say hello', icon: S.friends[id] ? 'chat' : 'hello' }; }
+    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
   }
+  for (const id of finds()) { const p = spotFor(id), d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z) - 0.6; if (d < 1.5 && d < bd) { bd = d; best = { type: 'pick', id, label: 'Pick up', icon: 'pick' }; } }
   if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) best = { type: 'read', label: 'Read', icon: 'read' }; }
   return best;
 }
@@ -1371,6 +1780,7 @@ function doAction(a) {
   input.walkTo = null; input.pending = null;
   if (a.type === 'tend') startTend(a.p);
   else if (a.type === 'hello') hello(a.c);
+  else if (a.type === 'pick') pickUp(a.id);
   else if (a.type === 'read') readBottle();
 }
 function startTend(p) {
@@ -1384,7 +1794,7 @@ function tendTick(dt) {
   if (a.t < 1.0) p.orb.position.lerpVectors(a.from, hands, easeOutCubic(a.t));
   else if (a.t < 1.8) { p.orb.position.copy(hands).lerp(centre, easeOutCubic((a.t - 1.0) / 0.8)); if (Math.random() < 0.6) glow.emit(p.orb.position.x, p.orb.position.y, p.orb.position.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, C(p.pal[0]).lerp(WHITE, 0.4).multiplyScalar(1.6), 0.18, 0.8); }
   else if (!a.burst) {
-    a.burst = true; p.orb.visible = false; sfx('chime'); G.shake = 0.25;
+    a.burst = true; p.orb.visible = false; sfx('bloom'); G.shake = 0.25;
     for (let i = 0; i < 70; i++) { const an = Math.random() * TAU, el = Math.random() * 1.2, sp = 1.5 + Math.random() * 3; glow.emit(centre.x, centre.y, centre.z, Math.cos(an) * Math.cos(el) * sp, Math.sin(el) * sp, Math.sin(an) * Math.cos(el) * sp, C(p.pal[i % p.pal.length]).multiplyScalar(2), 0.16 + Math.random() * 0.14, 1.4 + Math.random(), 4); }
   }
   if (a.t > 1.8) {
@@ -1408,11 +1818,8 @@ function hello(c) {
   D.wave = 1.6; D.yaw = Math.atan2(c.pos.x - D.pos.x, c.pos.z - D.pos.z); c.happy = 1.6; c.puffed = 0;
   let line;
   if (!f) { S.friends[c.id] = true; line = L.first; sfx('friend'); $('jb').classList.remove('ping'); void $('jb').offsetWidth; $('jb').classList.add('ping'); setTimeoutGame(1.8, () => toast('New friend: ' + L.name)); renderJournal(); }
-  else {
-    const pool = nightNow > 0.55 && L.night.length ? L.night.concat(L.day.slice(0, 2)) : L.day;
-    const i = (S.chat[c.id] || 0) % pool.length; S.chat[c.id] = (S.chat[c.id] || 0) + 1; line = pool[i]; sfx('hello', ORDER.indexOf(c.id));
-  }
-  for (let i = 0; i < 6; i++) hearts.emit(c.pos.x + (Math.random() - 0.5) * 0.5, c.pos.y + c.model.headY * 0.7, c.pos.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, WHITE, 0.32, 1.8, 2);
+  else line = friendChat(c);
+  burstHearts(c, 6);
   speak(c, line); save(); $('jcount').textContent = friendCount();
 }
 function readBottle() {
@@ -1423,7 +1830,7 @@ function readBottle() {
 }
 function open(id) { $(id).classList.add('on'); if (id === 'journal') { renderJournal(); $('detail').classList.remove('on'); } }
 function close(id) { $(id).classList.remove('on'); }
-const anyOpen = () => $('journal').classList.contains('on') || $('letter').classList.contains('on');
+const anyOpen = () => ['journal', 'letter', 'story'].some(id => $(id).classList.contains('on'));
 
 // ---------------------------------------------------------------- creature behaviour
 const tmpV = new V3(), tmpW = new V3();
@@ -1527,7 +1934,7 @@ function diverTick(dt, t) {
   mv.set(0, 0, 0).addScaledVector(fwd, iz).addScaledVector(right, ix);
   if (input.walkTo && D.mode === 'walk') {
     tmpW.set(input.walkTo.x - D.pos.x, 0, input.walkTo.z - D.pos.z); const d = tmpW.length();
-    if (input.pending) { const pa = input.pending; const near = nearestAction(); if (near && near.type === pa.type && (near.c === pa.c && near.p === pa.p)) { doAction(near); } else if (pa.c) { input.walkTo.copy(pa.c.pos); } }
+    if (input.pending) { const pa = input.pending; const near = nearestAction(); if (near && near.type === pa.type && (near.c === pa.c && near.p === pa.p && near.id === pa.id)) { doAction(near); } else if (pa.c) { input.walkTo.copy(pa.c.pos); } }
     if (d < 0.35) input.walkTo = null; else mv.copy(tmpW).multiplyScalar(1 / d * Math.min(1, d));
   }
   if (mv.length() > 1) mv.normalize();
@@ -1583,12 +1990,20 @@ function stopWatch() {
   if (!watch.on) return; watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
   document.body.classList.remove('watching'); closeAll(); toast('Your own reef. Have a wander.'); renderJournal();
 }
-function closeAll() { close('journal'); close('letter'); }
+function closeAll() { close('journal'); close('letter'); close('story'); }
 function nextGoal() {
   const shown = id => creatures[id].present && !creatures[id].arrive && creatures[id].vis > 0.6;
   for (const id of ORDER) if (!S.friends[id] && shown(id)) { const c = creatures[id]; return { kind: 'hello', c, pos: () => c.h.shy && D.still < 0.5 && c.pos.distanceTo(D.pos) > 5 ? new V3(c.h.x, 0, c.h.z) : c.pos, r: c.h.shy ? 4.2 : c.h.helloR * 0.55, slow: c.h.shy, patience: c.h.shy ? 9 : 0 }; }
   if (ORDER.some(id => creatures[id].arrive)) return { kind: 'wander', pos: () => D.pos, r: 3, after: 1.5 };
   if (bottle.g.visible) return { kind: 'read', pos: () => bottle.g.position, r: 1.2 };
+  if (Object.keys(S.restored).length >= 2) { // a few favours, once there are neighbours to do them for
+    for (const id of ORDER) {
+      if (S.friends[id] && shown(id) && chatKind(id) !== 'chat') { const c = creatures[id]; return { kind: 'hello', c, pos: () => c.pos, r: c.h.helloR * 0.55 }; }
+      const f = S.fav[id] && !S.fav[id].got ? favDef(id) : null;
+      if (f && f.t === 'find') return { kind: 'pick', pos: () => new V3(f.at[0], 0, f.at[1]), r: 1.1 };
+      if (f && f.t === 'sit') return { kind: 'wander', pos: () => new V3(f.at[0], 0, f.at[1]), r: 1.4, after: 4.5 };
+    }
+  }
   const order = ['sunny', 'shelf', 'garden', 'arch', 'deep', 'lantern'];
   for (const id of order) { const p = PATCHES.find(q => q.id === id); if (!S.restored[id] && !p.spreadAnim) return { kind: 'tend', p, pos: () => new V3(p.x, 0, p.z), r: p.r - 0.4 }; }
   const friends = ORDER.filter(id => S.friends[id] && shown(id));
@@ -1620,6 +2035,7 @@ function aiTick(dt) {
     return;
   }
   if (g.kind === 'tend' && near && near.type === 'tend') { doAction(near); watch.goal = null; watch.wait = 7.5; return; }
+  if (g.kind === 'pick' && near && near.type === 'pick') { doAction(near); watch.goal = null; watch.wait = 2; return; }
   if (g.kind === 'read' && near && near.type === 'read') { doAction(near); watch.goal = null; watch.wait = 5; return; }
   watch.goal = null; watch.wait = g.after || 0.5;
 }
@@ -1644,6 +2060,11 @@ function cameraTick(dt, t) {
   G.camTarget.x = damp(G.camTarget.x, tgt.x, 6, dt); G.camTarget.z = damp(G.camTarget.z, tgt.z, 6, dt); G.camTarget.y = damp(G.camTarget.y, tgt.y, 4, dt);
   const cp = Math.cos(G.camPitch), sp = Math.sin(G.camPitch);
   camera.position.set(G.camTarget.x + Math.sin(G.camYaw) * cp * G.camDist, G.camTarget.y + sp * G.camDist, G.camTarget.z + Math.cos(G.camYaw) * cp * G.camDist);
+  // if the diving bell is in the way, come in closer and look down over the diver instead of ending up inside it
+  let clear = 1; const hy = home.g.position.y;
+  for (let s = 0.1; s < 1; s += 0.03) { tmpW.lerpVectors(G.camTarget, camera.position, s); if (tmpW.y < hy + 5 && Math.hypot(tmpW.x - HOME.x, tmpW.z - HOME.z) < lerp(3.9, 2.2, clamp((tmpW.y - hy) / 5, 0, 1))) { clear = Math.max(0.1, s - 0.06); break; } }
+  G.camClear = damp(G.camClear ?? 1, clear, clear < (G.camClear ?? 1) ? 9 : 2.5, dt);
+  if (G.camClear < 0.995) { const up = (1 - G.camClear) * G.camDist * 0.6; camera.position.lerpVectors(G.camTarget, camera.position, G.camClear); camera.position.y += up; }
   const floor = groundH(camera.position.x, camera.position.z) + 0.7; if (camera.position.y < floor) camera.position.y = floor;
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.08; }
   camera.lookAt(G.camTarget);
@@ -1661,6 +2082,7 @@ function worldTick(dt, t) {
     if (p.spreadAnim && D.tendPatch === p) tendTick(dt);
   }
   for (const id of ORDER) creatureTick(creatures[id], dt, t);
+  friendshipTick(dt, t);
   // the little cousin jellies at night, round the lantern hollow
   const lp = PATCHES.find(p => p.id === 'lantern'), jv = smooth(0.5, 0.8, nightNow) * (S.restored.lantern ? 1 : 0);
   extraJellies.forEach((j, i) => { const a = t * 0.08 + j.ph; j.m.root.visible = jv > 0.02; if (!j.m.root.visible) return; j.m.root.position.set(lp.x + Math.cos(a) * j.r, groundH(lp.x, lp.z) + 2.2 + Math.sin(t * 0.3 + i) * 0.8 + i * 0.3, lp.z + Math.sin(a) * j.r); j.m.anim(t + i, { night: nightNow, vis: jv }); });
@@ -1772,11 +2194,12 @@ function tapAt(x, y) {
   const test = (pos, item) => { tmpV.copy(pos).project(camera); if (tmpV.z > 1) return; const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * H, d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = item; } };
   for (const id of ORDER) { const c = creatures[id]; if (c.present && c.vis > 0.5 && !c.arrive) test(new V3(c.pos.x, c.pos.y + c.model.headY * 0.5, c.pos.z), { type: 'hello', c }); }
   for (const p of PATCHES) if (!S.restored[p.id] && !p.spreadAnim) test(p.orb.position, { type: 'tend', p });
+  for (const id of finds()) test(spotFor(id).clone().setY(spotFor(id).y + 0.3), { type: 'pick', id });
   if (bottle.g.visible) test(bottle.g.position, { type: 'read' });
   if (best) {
     const near = nearestAction();
-    if (near && near.type === best.type && near.c === best.c && near.p === best.p) { doAction(near); return; }
-    input.pending = best; input.walkTo = best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : bottle.g.position.clone(); return;
+    if (near && near.type === best.type && near.c === best.c && near.p === best.p && near.id === best.id) { doAction(near); return; }
+    input.pending = best; input.walkTo = best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : best.id ? spotFor(best.id).clone() : bottle.g.position.clone(); return;
   }
   ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
   const o = ray.ray.origin, d = ray.ray.direction;
@@ -1794,6 +2217,7 @@ $('snd').addEventListener('click', toggleSound);
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
 $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) showDetail(b.dataset.id); });
+$('dextra').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.gift) showGift(b.dataset.gift); else showStory($('detail').dataset.id, +b.dataset.story); });
 let resetArm = 0;
 $('reset').addEventListener('click', () => {
   if (performance.now() - resetArm > 4000) { resetArm = performance.now(); $('reset').textContent = 'Tap again to start fresh'; return; }
@@ -1856,7 +2280,7 @@ function frame(now) {
   worldTick(dt, t);
   cameraTick(dt, t);
   hudTick(dt);
-  padTick(t);
+  padTick();
   governor(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
 }

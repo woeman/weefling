@@ -1,8 +1,7 @@
-import './harness.mjs';
+import './load.mjs';
 import * as THREE from 'three';
 import { parser } from '@shaderfrog/glsl-parser';
 import { preprocess } from '@shaderfrog/glsl-parser/preprocessor/index.js';
-await import('../src/game.js');
 const W = globalThis.__weefling;
 const names = new Map(); let nid = 1000;
 const sources = [];

@@ -24,6 +24,8 @@ Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chr
 | Watch me play (the game plays itself) | V, or the button on the title screen | Watch button |
 | Peek at another time of day | T, or tap the clock | Tap the clock |
 
+Friendships grow over days. Each day a couple of friends have a small favour to ask (look for the bubble above their heads, or the list in the journal). Good, close and best friends share stories and a keepsake, which goes on the driftwood shelf by the front path. Nothing fades if you stay away.
+
 Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
 
 ### Install it on a phone
@@ -39,8 +41,8 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `manifest.webmanifest`, `icons/` | What lets a phone install the game as an app. They sit at the root because the page links to them from there |
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
-| `prototype/src/` | Source for the prototype: `game.js` and `template.html`, joined into `weefling.html` by `prototype/build.mjs` (`node build.mjs`) |
-| `prototype/test/` | Automated play-test that runs watch me play to the end in Node, and a shader check |
+| `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
+| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo

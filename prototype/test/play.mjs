@@ -1,7 +1,6 @@
-import './harness.mjs';
+import './load.mjs';
 const errors = [];
 process.on('uncaughtException', e => { console.error('UNCAUGHT', e); process.exit(1); });
-await import('../src/game.js');
 const W = globalThis.__weefling;
 let now = 0; const step = (sec, fn) => { for (let i = 0; i < sec * 30; i++) { now += 1000 / 30; fn && fn(); W.frame(now); } };
 const restored = () => Object.keys(W.S().restored).length, friends = () => Object.keys(W.S().friends).length;
