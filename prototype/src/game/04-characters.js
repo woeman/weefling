@@ -4,6 +4,7 @@ function makeMaterials() {
   M.brass = std('#d6a246', { phys: true, m: 0.92, r: 0.26, cc: 0.6, ck: 0.35 });
   M.brassDark = std('#a8752d', { phys: true, m: 0.9, r: 0.38, ck: 0.3 });
   M.copper = std('#c8784a', { phys: true, m: 0.85, r: 0.35, ck: 0.3 });
+  for (const m of [M.brass, M.brassDark, M.copper]) m.envMapIntensity = 2.4;
   M.suit = std('#d6a964', { phys: true, r: 0.85, cc: 0.05, sheen: 0.6, ck: 0.5 });
   M.leather = std('#7a4e33', { phys: true, r: 0.6, cc: 0.2 });
   M.boot = std('#4d5862', { phys: true, m: 0.3, r: 0.5, cc: 0.4 });
@@ -237,14 +238,4 @@ function buildJelly(scale = 1) {
     bellM.emissiveIntensity = 0.15 + s.night * 1.4 * (0.75 + 0.25 * pl); armM.emissiveIntensity = s.night * 1.2; glowS.material.opacity = s.night * 0.55 * s.vis; lm.opacity = (0.25 + s.night * 0.5) * s.vis;
     bellM.opacity = 0.5 * s.vis; armM.opacity = 0.6 * s.vis; ringM.opacity = 0.85 * s.vis; body.position.y = -pl * 0.05;
   } };
-}
-function buildWhale() {
-  const root = new THREE.Group(), m = std('#2f4f6e', { r: 0.6, caus: false }), belly = std('#9fb7c9', { r: 0.6, caus: false });
-  mk(new THREE.SphereGeometry(1, 28, 18), m, 0, 0, 0, root, false).scale.set(2.2, 1.9, 7);
-  mk(new THREE.SphereGeometry(1, 24, 14), belly, 0, -0.8, 0.8, root, false).scale.set(1.8, 1.1, 5.4);
-  for (const sx of [-1, 1]) { const f = mk(new THREE.SphereGeometry(1, 16, 10), m, sx * 2.6, -0.8, 2.2, root, false); f.scale.set(2.6, 0.2, 0.8); f.rotation.y = sx * 0.4; f.rotation.z = sx * -0.3; }
-  const tail = new THREE.Group(); tail.position.z = -6; root.add(tail);
-  mk(new THREE.CylinderGeometry(0.4, 1.4, 4, 16), m, 0, 0, -1.6, tail, false).rotation.x = -PI / 2;
-  const fl = mk(new THREE.SphereGeometry(1, 16, 10), m, 0, 0, -3.8, tail, false); fl.scale.set(3.4, 0.18, 1.1);
-  return { root, anim(t) { tail.rotation.x = Math.sin(t * 0.5) * 0.25; root.rotation.x = Math.sin(t * 0.5 + 1.2) * 0.04; } };
 }

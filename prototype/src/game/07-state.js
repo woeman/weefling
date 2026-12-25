@@ -9,21 +9,25 @@ const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d
 
 // ---------------------------------------------------------------- build the world
 const terrain = buildTerrain();
-buildRocks();
-buildPlants();
+const rockGeo0 = buildRocks();
+const grass = buildPlants();
 PATCHES.forEach(buildPatch);
 makeMaterials();
 const diver = buildDiver(); scene.add(diver.root);
 const home = buildHome();
 const bottle = buildBottle();
 const school = buildFish();
-const whale = buildWhale(); scene.add(whale.root);
+const gardens = new Garden(505);
+buildGardens(rockGeo0, gardens);
+const giants = buildGiants(gardens);
+gardens.build(scene);
 glow = new Pool(PHONE ? 300 : 500, TEX.glow, THREE.AdditiveBlending, 0.015);
 puffs = new Pool(120, TEX.soft, THREE.NormalBlending, 0.02);
 hearts = new Pool(60, TEX.heart, THREE.NormalBlending, 0.0);
 bubbles = new Pool(160, TEX.bubble, THREE.NormalBlending, 0.01);
 const snowM = buildSnow();
 const raysM = buildRays();
+const fill = new THREE.PointLight('#fff1dc', 9, 16, 1.1); scene.add(fill); // carried beside the camera, so faces and brass always read clearly
 const extraJellies = [];
 for (let i = 0; i < 5; i++) { const j = buildJelly(0.45 + i * 0.07); scene.add(j.root); extraJellies.push({ m: j, ph: i * 1.7, r: 2.5 + i * 0.6 }); }
 

@@ -8,7 +8,7 @@ The full design brief is in [BRIEF.md](BRIEF.md).
 
 ## Status
 
-First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night.
+First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored.
 
 ## How to play the prototype
 
