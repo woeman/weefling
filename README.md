@@ -39,7 +39,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `manifest.webmanifest`, `icons/` | What lets a phone install the game as an app. They sit at the root because the page links to them from there |
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
-| `prototype/src/` | Source for the prototype: `game.js` and `template.html`, joined into `weefling.html` by `prototype/build.mjs` (`node build.mjs`) |
+| `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
 | `prototype/test/` | Automated play-test that runs watch me play to the end in Node, and a shader check |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 

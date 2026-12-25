@@ -1,8 +1,14 @@
-// Joins template.html and game.js into one playable file.
+// Joins src/template.html and every file in src/game/ into one playable file,
+// then copies it to the root index.html that GitHub Pages serves.
+// The files share one scope and are joined in name order, so a file can use
+// anything from an earlier one. Run it from anywhere: node prototype/build.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-const dir = new URL('./src/', import.meta.url); // run from prototype/
-const html = readFileSync(new URL('template.html', dir), 'utf8');
-const js = readFileSync(new URL('game.js', dir), 'utf8').replace(/\nglobalThis\.__weefling[^\n]*\n?$/, '\n');
-if (js.includes('</script')) throw new Error('script tag inside game.js');
-writeFileSync(new URL('../weefling.html', dir), html.replace('/*GAME*/', () => js));
-console.log('built weefling.html', (html.length + js.length) / 1024 | 0, 'KB');
+import { joinGame } from './join.mjs';
+const src = new URL('./src/', import.meta.url);
+const html = readFileSync(new URL('template.html', src), 'utf8');
+const js = joinGame().replace(/\nglobalThis\.__weefling[^\n]*\n?$/, '\n');
+if (js.includes('</script')) throw new Error('script tag inside the game code');
+const out = html.replace('/*GAME*/', () => js);
+writeFileSync(new URL('./weefling.html', import.meta.url), out);
+writeFileSync(new URL('../index.html', import.meta.url), out);
+console.log('built weefling.html and index.html', (out.length / 1024) | 0, 'KB');

@@ -1,0 +1,74 @@
+// ---------------------------------------------------------------- save state
+const SAVE_KEY = 'weefling-v1';
+const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bottle: '', intro: false, muted: false, whale: 0 });
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) {} return fresh(); }
+let mainState = loadSave();
+let S = mainState;
+function save() { if (S !== mainState) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(mainState)); } catch (e) {} }
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+
+// ---------------------------------------------------------------- build the world
+const terrain = buildTerrain();
+buildRocks();
+buildPlants();
+PATCHES.forEach(buildPatch);
+makeMaterials();
+const diver = buildDiver(); scene.add(diver.root);
+const home = buildHome();
+const bottle = buildBottle();
+const school = buildFish();
+const whale = buildWhale(); scene.add(whale.root);
+glow = new Pool(PHONE ? 300 : 500, TEX.glow, THREE.AdditiveBlending, 0.015);
+puffs = new Pool(120, TEX.soft, THREE.NormalBlending, 0.02);
+hearts = new Pool(60, TEX.heart, THREE.NormalBlending, 0.0);
+bubbles = new Pool(160, TEX.bubble, THREE.NormalBlending, 0.01);
+const snowM = buildSnow();
+const raysM = buildRays();
+const extraJellies = [];
+for (let i = 0; i < 5; i++) { const j = buildJelly(0.45 + i * 0.07); scene.add(j.root); extraJellies.push({ m: j, ph: i * 1.7, r: 2.5 + i * 0.6 }); }
+
+const BUILD = { shelby: buildCrab, wisp: buildSeahorse, puff: buildPuffer, moss: buildTurtle, inky: buildOctopus, sola: buildManta, frill: buildNudi, lumen: () => buildJelly(1.1) };
+const HOMES = {
+  shelby: { x: HOME.x - 1.5, z: HOME.z + 4.5, r: 2.2, start: true, ground: true, helloR: 2.4 },
+  wisp: { x: 15, z: 15, r: 1.8, start: true, y: 1.6, helloR: 2.6 },
+  puff: { patch: 'sunny', r: 3, y: 1.3, helloR: 2.4, shy: true },
+  moss: { patch: 'shelf', r: 5, y: 2.6, helloR: 3.0 },
+  frill: { patch: 'garden', r: 2.4, ground: true, helloR: 2.0 },
+  inky: { patch: 'arch', r: 2.0, ground: true, helloR: 2.4 },
+  sola: { patch: 'deep', r: 6, y: 6, helloR: 3.4, shy: true },
+  lumen: { patch: 'lantern', r: 2.2, y: 2.6, helloR: 2.8, night: true },
+};
+const creatures = {};
+for (const id of ORDER) {
+  const h = HOMES[id]; const p = h.patch ? PATCHES.find(q => q.id === h.patch) : null;
+  if (p) { h.x = p.x; h.z = p.z; }
+  const model = BUILD[id](); model.root.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+  scene.add(model.root);
+  const c = { id, h, model, pos: new V3(h.x, 0, h.z), vel: new V3(), yaw: Math.random() * TAU, target: new V3(h.x, 0, h.z), timer: 0, happy: 0, puffed: 0, vis: 0, present: false, arrive: null, still: 0, camo: 0, low: 0 };
+  c.pos.y = groundH(c.pos.x, c.pos.z) + (h.y || 0);
+  creatures[id] = c;
+}
+
+// ---------------------------------------------------------------- portraits for the journal
+const PORTRAITS = {};
+function makePortraits() {
+  if (TEST) return;
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const r2 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true, alpha: true });
+    r2.toneMapping = THREE.ACESFilmicToneMapping; r2.outputColorSpace = THREE.SRGBColorSpace;
+    const ps = new THREE.Scene(); ps.environment = scene.environment;
+    ps.add(new THREE.HemisphereLight('#bff2ff', '#e8d5b0', 1.6)); const dl = new THREE.DirectionalLight('#fff2d8', 2.6); dl.position.set(2, 4, 3); ps.add(dl);
+    const pc = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+    const FR = { shelby: [0.55, 1.0], wisp: [0.7, 1.6], puff: [0.5, 1.15], moss: [0.35, 2.4], inky: [0.6, 1.9], sola: [0.2, 3.4], frill: [0.35, 0.9], lumen: [0.15, 2.0] };
+    for (const id of ORDER) {
+      const m = BUILD[id](); m.anim && m.anim(1.2, { moving: 0, happy: 0, puffed: 0, night: 0.2, vis: 1 });
+      ps.add(m.root);
+      const [cy, d] = FR[id]; pc.position.set(d * 0.55, cy + d * 0.25, d); pc.lookAt(0, cy * 0.8, 0);
+      r2.setClearColor(0x000000, 0); r2.render(ps, pc);
+      PORTRAITS[id] = cv.toDataURL('image/png');
+      ps.remove(m.root);
+    }
+    r2.dispose(); r2.forceContextLoss && r2.forceContextLoss();
+  } catch (e) { console.warn('portraits', e); }
+}
