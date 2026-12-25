@@ -9,8 +9,8 @@ function nearestAction() {
     if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
   }
   for (const id of finds()) { const p = spotFor(id), d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z) - 0.6; if (d < 1.5 && d < bd) { bd = d; best = { type: 'pick', id, label: 'Pick up', icon: 'pick' }; } }
-  if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) best = { type: 'read', label: 'Read', icon: 'read' }; }
-  return best;
+  if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) bd = d, best = { type: 'read', label: 'Read', icon: 'read' }; }
+  return seatAction(bd) || best;
 }
 function doAction(a) {
   if (!a) return;
@@ -19,6 +19,7 @@ function doAction(a) {
   else if (a.type === 'hello') hello(a.c);
   else if (a.type === 'pick') pickUp(a.id);
   else if (a.type === 'read') readBottle();
+  else if (a.type === 'sit') sitDown(a.d);
 }
 function startTend(p) {
   D.mode = 'tend'; D.modeT = 0; D.tendPatch = p; D.yaw = Math.atan2(p.x - D.pos.x, p.z - D.pos.z);

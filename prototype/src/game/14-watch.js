@@ -24,6 +24,7 @@ function nextGoal() {
       if (f && f.t === 'sit') return { kind: 'wander', pos: () => new V3(f.at[0], 0, f.at[1]), r: 1.4, after: 4.5 };
     }
   }
+  const make = demoGoal(); if (make) return make;
   const order = ['sunny', 'shelf', 'garden', 'arch', 'deep', 'lantern'];
   for (const id of order) { const p = PATCHES.find(q => q.id === id); if (!S.restored[id] && !p.spreadAnim) return { kind: 'tend', p, pos: () => new V3(p.x, 0, p.z), r: p.r - 0.4 }; }
   const friends = ORDER.filter(id => S.friends[id] && shown(id));
@@ -40,6 +41,9 @@ function aiTick(dt) {
   if (!watch.goal) { watch.goal = nextGoal(); watch.stuck = 0; watch.lastD = 1e9; watch.held = 0; }
   const g = watch.goal, gp = g.pos(); tmpW.set(gp.x - D.pos.x, 0, gp.z - D.pos.z); const d = tmpW.length();
   if (g.kind === 'hello' && (!g.c.present || g.c.vis < 0.4)) { watch.goal = null; return; }
+  g.age = (g.age || 0) + dt;
+  if (g.age > 14 && g.kind === 'deco') { demoMake(g.s); watch.goal = null; watch.wait = 2.2; return; } // something in the way: reach over it
+  if (g.age > 14 && g.gem) { g.gem.skip = true; watch.goal = null; return; }
   if (d > g.r) {
     tmpW.normalize(); const k = g.slow && d < 7 ? 0.45 : 1;
     // turn world direction into stick input relative to the camera
@@ -56,6 +60,7 @@ function aiTick(dt) {
   }
   if (g.kind === 'tend' && near && near.type === 'tend') { doAction(near); watch.goal = null; watch.wait = 7.5; return; }
   if (g.kind === 'pick' && near && near.type === 'pick') { doAction(near); watch.goal = null; watch.wait = 2; return; }
+  if (g.kind === 'deco') { demoMake(g.s); watch.goal = null; watch.wait = 2.2; return; }
   if (g.kind === 'read' && near && near.type === 'read') { doAction(near); watch.goal = null; watch.wait = 5; return; }
   watch.goal = null; watch.wait = g.after || 0.5;
 }

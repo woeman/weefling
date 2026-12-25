@@ -77,6 +77,7 @@ function makePortraits() {
       PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85);
     }
     for (const id of ORDER) PORTRAITS['gift-' + id] = shoot(buildTreasure(BONDS[id].gift.kind), 0.3, 0.4, 0.95); // their keepsakes
+    for (const t of [DECOR, BELL]) for (const k in t) PORTRAITS['make-' + k] = shoot(iconModel(t, k), 0.4, k === 'step' ? 1.6 : 0.4, 0.97); // things to make
     r2.dispose(); r2.forceContextLoss && r2.forceContextLoss();
   } catch (e) { console.warn('portraits', e); }
 }

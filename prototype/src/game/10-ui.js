@@ -50,4 +50,5 @@ function applyState() {
   bottle.g.visible = S.bottle !== todayKey();
   if (bottle.g.visible) { const a = (new Date().getDate() * 2.3) % TAU; bottle.g.position.set(HOME.x + Math.cos(a) * 6 - 3, 0, HOME.z - 5 + Math.sin(a) * 2); bottle.g.position.y = groundH(bottle.g.position.x, bottle.g.position.z) + 0.12; }
   $('jcount').textContent = friendCount();
+  applyKit();
 }
