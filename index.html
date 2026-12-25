@@ -1139,7 +1139,7 @@ function buildSeahorse() {
   const g = tubeVar(pts, rf, 14), y1 = C('#ffcf5a'), y2 = C('#ff9f3d'), y3 = C('#fff0b0');
   vcolor(g, (c, x, y, z, nx, ny, nz) => { const band = Math.sin(y * 62) * 0.5 + 0.5; c.copy(y1).lerp(y2, band * 0.55); if (nz > 0.5) c.lerp(y3, 0.35); });
   const bm = std('#ffffff', { vc: true, phys: true, r: 0.45, cc: 0.4 }); mk(g, bm, 0, 0, 0, body);
-  mk(new THREE.SphereGeometry(0.085, 16, 12), bm, 0, 0.78, 0.02, body).scale.set(0.9, 1, 1.1);
+  mk(vcolor(new THREE.SphereGeometry(0.085, 16, 12), c => c.copy(y1)), bm, 0, 0.78, 0.02, body).scale.set(0.9, 1, 1.1);
   const snout = tubeVar([new V3(0, 0.77, 0.07), new V3(0, 0.74, 0.15), new V3(0, 0.72, 0.21)], t => 0.032 - t * 0.008, 10);
   mk(snout, std('#ffb84a', { phys: true, r: 0.5 }), 0, 0, 0, body);
   mk(new THREE.ConeGeometry(0.035, 0.08, 8), std('#ff9f3d', { phys: true }), 0, 0.88, -0.02, body, false);
@@ -1189,14 +1189,14 @@ function buildOctopus() {
   const mg = new THREE.SphereGeometry(0.3, 30, 22);
   vcolor(mg, (c, x, y, z) => { if (fbm(x * 22 + 5, y * 22 + z * 11) > 0.62) c.setRGB(1.3, 1.25, 1.3); });
   const mant = mk(mg, om, 0, 0.62, -0.06, body); mant.scale.set(1, 1.2, 1.05); mant.rotation.x = -0.35;
-  mk(new THREE.SphereGeometry(0.24, 22, 16), om, 0, 0.36, 0.05, body).scale.set(1.1, 0.8, 1);
+  mk(vcolor(new THREE.SphereGeometry(0.24, 22, 16), () => {}), om, 0, 0.36, 0.05, body).scale.set(1.1, 0.8, 1);
   eye(0.065, body, -0.12, 0.42, 0.2); eye(0.065, body, 0.12, 0.42, 0.2);
   const sm = mk(new THREE.TorusGeometry(0.035, 0.01, 6, 14, PI), M.mouth, 0, 0.31, 0.25, body, false); sm.rotation.z = PI;
   const arms = [];
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU + 0.2, base = new THREE.Group(); base.position.set(Math.sin(a) * 0.14, 0.25, Math.cos(a) * 0.14); base.rotation.y = a; body.add(base);
     let parent = base; const segs = [];
-    for (let k = 0; k < 5; k++) { const j = new THREE.Group(); if (k) j.position.z = 0.12; parent.add(j); const r = 0.065 * (1 - k * 0.17); const cap = mk(new THREE.CapsuleGeometry(r, 0.08, 4, 8), om, 0, 0, 0.06, j, k < 2); cap.rotation.x = PI / 2; segs.push(j); parent = j; }
+    for (let k = 0; k < 5; k++) { const j = new THREE.Group(); if (k) j.position.z = 0.12; parent.add(j); const r = 0.065 * (1 - k * 0.17); const cap = mk(vcolor(new THREE.CapsuleGeometry(r, 0.08, 4, 8), () => {}), om, 0, 0, 0.06, j, k < 2); cap.rotation.x = PI / 2; segs.push(j); parent = j; }
     arms.push({ base, segs, ph: i * 0.9 });
   }
   root.scale.setScalar(1.15);
@@ -1398,20 +1398,21 @@ function buildTreasure(kind) {
     mk(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshStandardMaterial({ color: '#c9fff4', emissive: '#7ff5e2', emissiveIntensity: 1.3 }), 0, 0.13, 0, g, false);
     const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#8ff5e4', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.5 })); h.scale.setScalar(0.75); h.position.y = 0.14; g.add(h);
   }
+  else if (NEW_TREASURES[kind]) NEW_TREASURES[kind](g);
   return g;
 }
 
-// a driftwood shelf by the front path, with a place for every friend's keepsake
-function buildShelf() {
+// driftwood shelves either side of the front path, eight places to a shelf, so every friend's keepsake has a home
+function buildShelf(ids = ORDER.slice(0, 8), at = [-2.9, 7.6], turn = -0.35) {
   const g = new THREE.Group(), R = rng(31), wood = std('#b99772', { r: 0.9 }), dark = std('#8d6d50', { r: 0.95 });
-  g.position.copy(new V3(-2.9, 0, 7.6).applyEuler(home.g.rotation)).add(home.g.position); g.position.y = groundH(g.position.x, g.position.z);
-  g.rotation.y = home.g.rotation.y + PI - 0.35;
+  g.position.copy(new V3(at[0], 0, at[1]).applyEuler(home.g.rotation)).add(home.g.position); g.position.y = groundH(g.position.x, g.position.z);
+  g.rotation.y = home.g.rotation.y + PI + turn;
   for (const s of [-1, 1]) mk(tubeVar([new V3(s * 1.12, -0.3, 0), new V3(s * (1.12 + R() * 0.08), 0.7, -0.05), new V3(s * 1.08, 1.75, -0.12)], k => 0.1 - k * 0.035, 9), dark, 0, 0, 0, g);
   const plank = (y, z) => { const b = new THREE.CapsuleGeometry(0.2, 2.3, 6, 14); b.rotateZ(PI / 2); b.scale(1, 0.26, 1.05); mk(b, wood, 0, y, z, g).receiveShadow = true; };
   plank(0.5, 0.06); plank(1.15, -0.02);
   mk(new THREE.SphereGeometry(0.09, 12, 8), std('#ff9ea8', { r: 0.6 }), -1.08, 1.78, -0.1, g); mk(new THREE.SphereGeometry(0.06, 12, 8), std('#ffd166', { r: 0.6 }), 1.09, 1.77, -0.1, g);
   const items = {};
-  ORDER.forEach((id, i) => { const t = buildTreasure(BONDS[id].gift.kind), top = i < 4; t.position.set(((i % 4) - 1.5) * 0.56, top ? 1.2 : 0.55, top ? 0 : 0.08); t.scale.setScalar(1.12); t.visible = false; g.add(t); items[id] = t; });
+  ids.forEach((id, i) => { const t = buildTreasure(BONDS[id].gift.kind), top = i < 4; t.position.set(((i % 4) - 1.5) * 0.56, top ? 1.2 : 0.55, top ? 0 : 0.08); t.scale.setScalar(1.12); t.visible = false; g.add(t); items[id] = t; });
   scene.add(g); colliders.push({ x: g.position.x, z: g.position.z, r: 0.85 });
   return { g, items };
 }
@@ -1568,6 +1569,214 @@ function buildGiants(gd) {
     if (wd < 24 && !sang) { sang = true; sfx('whale'); if (G.mode === 'play') { S.whale = (S.whale || 0) + 1; save(); } } else if (wd > 38) sang = false;
   } };
 }
+
+// ---------------------------------------------------------------- the newcomers: six more neighbours (all face +z)
+// Each one is baked into a handful of meshes that share one material, so a crowd of them stays cheap to draw.
+// A model may carry `st`, a small set of numbers its behaviour in 12b-newcomers.js eases and its anim reads.
+let SKIN = null;
+const skin = () => SKIN || (SKIN = std('#ffffff', { vc: true, phys: true, r: 0.45, cc: 0.45 }));
+const put = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
+const blob = (r, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, ws = 16, hs = 12) => put(new THREE.SphereGeometry(r, ws, hs).scale(sx, sy, sz), x, y, z, rx, ry, rz);
+// parts: [geometry, colour or colour function]
+function bake(parts) {
+  return mergeGeometries(parts.map(([g, col]) => { strip(g); if (typeof col === 'function') return vcolor(g, col); const k = C(col); return vcolor(g, c => c.copy(k)); }), false);
+}
+const smileGeo = (r, x, y, z, rx = 0) => put(new THREE.TorusGeometry(r, r * 0.26, 6, 14, PI), x, y, z, rx, 0, PI);
+const eyeParts = (r, x, y, z) => [-1, 1].flatMap(s => [[blob(r, s * x, y, z), '#15151b'], [blob(r * 0.32, s * x + r * 0.32, y + r * 0.42, z + r * 0.76, 1, 1, 1, 0, 0, 0, 8, 6), '#ffffff']]);
+// a pair of eyes in one mesh; scale it in y to blink
+function eyes(parent, r, x, y, z) { const m = mk(bake(eyeParts(r, x, 0, z)), skin(), 0, y, 0, parent, false); return m; }
+const blink = (t, seed) => { const k = (t * 0.27 + seed) % 1; return k > 0.97 ? 0.1 : 1; };
+
+// the journal's little portrait studio needs its own room to reflect, or brass and silver come out nearly black
+function studio(r) {
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12), a = C('#fff6e4'), b = C('#6fb9cc'), d = C('#b08f6a'); vcolor(g, (c, x, y) => c.copy(b).lerp(a, smooth(0, 6, y)).lerp(d, smooth(0, -7, y)));
+  s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); return new THREE.PMREMGenerator(r).fromScene(s, 0.02).texture;
+}
+
+// ---- Noodle, a garden eel, and four cousins who never say much
+const EEL_H = 1.0;
+function eelGeo(cousin) {
+  const pts = [new V3(0, -0.9, 0), new V3(0, -0.3, 0), new V3(0, 0.1, 0), new V3(0, 0.4, -0.02), new V3(0, 0.68, -0.03), new V3(0, 0.86, 0), new V3(0, 0.96, 0.07), new V3(0, 0.985, 0.17), new V3(0, 0.96, 0.27)];
+  const body = tubeVar(new THREE.CatmullRomCurve3(pts).getPoints(cousin ? 26 : 44), t => t > 0.86 ? lerp(0.082, 0.05, (t - 0.86) / 0.14) : lerp(0.045, 0.076, smooth(0, 0.6, t)), cousin ? 8 : 14);
+  const a = C(cousin ? '#ffe9b8' : '#fff1d2'), b = C(cousin ? '#f2a65a' : '#ff8f3f');
+  const parts = [[body, (c, x, y, z, nx, ny, nz) => { const band = smooth(-0.15, 0.25, Math.sin(y * 27)); c.copy(a).lerp(b, z > 0.1 ? 0.12 : band); if (nz > 0.4 && z < 0.1) c.lerp(a, 0.35); }], ...eyeParts(cousin ? 0.034 : 0.042, 0.062, 1.0, 0.17)];
+  if (!cousin) {
+    parts.push([smileGeo(0.024, 0, 0.945, 0.315, 0.3), '#6b2633']);
+    for (const s of [-1, 1]) parts.push([blob(0.02, s * 0.062, 0.95, 0.235, 0.6, 0.7, 1), '#ff9d9d'], [blob(0.05, s * 0.08, 0.72, -0.01, 0.3, 1, 0.7, 0, 0, s * 0.5), '#ffc27a']);
+  }
+  return bake(parts);
+}
+function eelMat(key) {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.4, clearcoat: 0.5 });
+  return causticify(m, { k: 0.5, key, vBegin: `
+    #ifdef USE_INSTANCING
+      float eph = instanceMatrix[3][0] * 2.3 + instanceMatrix[3][2] * 1.7;
+    #else
+      float eph = 0.0;
+    #endif
+    float eh = max(position.y, 0.0);
+    transformed.x += (sin(uTime * 1.25 + eph - eh * 1.9) * 0.15 + sin(uTime * 2.1 + eph) * 0.03) * eh * eh;
+    transformed.z += cos(uTime * 0.9 + eph - eh * 1.5) * 0.06 * eh * eh;` });
+}
+function buildEel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  mk(eelGeo(false), eelMat('eel'), 0, 0, 0, body);
+  root.scale.setScalar(1.15);
+  const st = { up: 1, swim: 0 };
+  return { root, st, headY: 1.35, bust: [0.86, 0.5], anim(t, s) {
+    body.position.y = -(1 - st.up) * EEL_H * 0.96 + st.swim * 0.6 + s.happy * Math.abs(Math.sin(t * 7)) * 0.12 * st.up;
+    body.rotation.x = st.swim * 1.35; body.rotation.y = s.happy * Math.sin(t * 9) * 0.35; body.rotation.z = st.swim * Math.sin(t * 6) * 0.25;
+  } };
+}
+function buildCousins(x, z) { // one instanced mesh for the cousins, one for everybody's sandy doorsteps
+  const spots = [[0.95, 0.5], [-0.85, 0.75], [0.55, -0.95], [-1.05, -0.5]].map(([a, b]) => [x + a, z + b]), g = new THREE.Group();
+  const mesh = new THREE.InstancedMesh(eelGeo(true), eelMat('eel'), 4); mesh.castShadow = true; mesh.frustumCulled = false; g.add(mesh);
+  const rims = [[x, z], ...spots].map(([a, b], i) => put(new THREE.TorusGeometry(i ? 0.11 : 0.16, 0.05, 7, 18).scale(1, 1, 0.8), a, groundH(a, b) + 0.02, b, PI / 2));
+  const rim = mk(merge(rims), std('#ead3a2', { r: 0.95 }), 0, 0, 0, g, false); rim.receiveShadow = true;
+  g.visible = false; scene.add(g); return { g, mesh, spots, up: [0, 0, 0, 0] };
+}
+
+// ---- Tumble, a sea star who only travels by cartwheel
+function buildStar() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const g = new THREE.SphereGeometry(1, 70, 26); g.rotateX(PI / 2); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(y, x), q = Math.min(1, Math.hypot(x, y)), k = Math.pow(0.5 + 0.5 * Math.cos(5 * (a - PI / 2)), 1.25), R = lerp(0.27, 0.54, k) * Math.pow(q, 0.92); p.setXYZ(i, Math.cos(a) * R, Math.sin(a) * R, z * lerp(0.19, 0.13, q * k)); }
+  g.computeVertexNormals();
+  const lo = C('#ff7a6b'), hi = C('#ffc65a'), dot = C('#fff0cf');
+  const parts = [[g, (c, x, y, z) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); c.copy(lo).lerp(hi, smooth(0.16, 0.5, r)); if (z < 0 || r > 0.24) { const u = r * 17, v = Math.sin(5 * (a - PI / 2)) * r * 7; if (Math.hypot(u - Math.round(u), v - Math.round(v)) < 0.3) c.lerp(dot, 0.85); } }],
+    [smileGeo(0.045, 0, -0.035, 0.178), '#7a2436']];
+  for (const s of [-1, 1]) parts.push([blob(0.036, s * 0.145, -0.02, 0.158, 1.25, 0.8, 0.4), '#ff5a78']);
+  mk(bake(parts), skin(), 0, 0, 0, body); const e = eyes(body, 0.043, 0.082, 0.045, 0.163);
+  root.scale.setScalar(1.2);
+  const st = { ang: 0, dizzy: 0, roll: 0 };
+  return { root, st, headY: 1.15, anim(t, s) {
+    const bounce = Math.abs(Math.sin(st.ang * 2.5)) * 0.07 * st.roll;
+    body.position.y = 0.43 + bounce + s.happy * Math.abs(Math.sin(t * 8)) * 0.16;
+    body.rotation.z = st.ang + Math.sin(t * 4.2) * 0.24 * st.dizzy + s.happy * Math.sin(t * 8) * 0.15; body.rotation.x = -0.1 * (1 - st.roll) + Math.cos(t * 4.2) * 0.12 * st.dizzy;
+    e.scale.y = st.dizzy > 0.4 ? 0.35 : blink(t, 0.4);
+  } };
+}
+
+// ---- Bobbin, a seal pup who thinks nobody can see them
+function buildSeal() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const pts = [new V3(0, 0.02, -0.98), new V3(0, 0.02, -0.75), new V3(0, 0.03, -0.4), new V3(0, 0.05, 0), new V3(0, 0.13, 0.32), new V3(0, 0.24, 0.52)];
+  const tube = tubeVar(new THREE.CatmullRomCurve3(pts).getPoints(30), t => t < 0.12 ? lerp(0.05, 0.1, t / 0.12) : lerp(0.1, 0.33, Math.sin(clamp((t - 0.12) / 0.72, 0, 1) * PI / 2)) - smooth(0.7, 1, t) * 0.17, 20);
+  const back = C('#8fa9bd'), belly = C('#f3f6f5'), spot = C('#5f7b92');
+  const coat = (c, x, y, z, nx, ny) => { c.copy(belly).lerp(back, smooth(-0.35, 0.35, ny)); if (ny > 0.05 && fbm(x * 8 + 3, z * 8 + y * 5) > 0.63) c.lerp(spot, 0.75); };
+  const parts = [[tube, coat], [blob(0.27, 0, 0.34, 0.6, 1, 0.94, 0.98, 0, 0, 0, 26, 18), (c, x, y, z, nx, ny, nz) => { coat(c, x, y, z, nx, ny); c.lerp(belly, smooth(0.35, 0.8, nz) * 0.8); }],
+    [blob(0.047, 0, 0.335, 0.885, 1.25, 0.8, 0.7), '#2b3038']];
+  for (const s of [-1, 1]) {
+    parts.push([blob(0.085, s * 0.062, 0.27, 0.815, 1, 0.8, 0.8), '#ffffff'], [blob(0.04, s * 0.185, 0.29, 0.78, 1, 0.65, 0.6), '#ffb1b5'], [blob(0.02, s * 0.1, 0.5, 0.775, 1.2, 0.7, 0.6), '#6d889d']);
+    for (let i = -1; i <= 1; i++) parts.push([put(new THREE.CylinderGeometry(0.004, 0.0025, 0.2, 4), s * 0.2, 0.265 + i * 0.03, 0.86, 0, s * -0.35, s * (PI / 2 + i * 0.16)), '#ffffff']);
+  }
+  mk(bake(parts), skin(), 0, 0, 0, body); const e = eyes(body, 0.063, 0.113, 0.4, 0.805);
+  const flip = () => bake([[blob(0.16, 0, -0.13, 0, 0.62, 1.15, 0.2), '#7d98ad']]), fl = [];
+  for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(s * 0.25, 0.06, 0.32); body.add(f); mk(flip(), skin(), 0, 0, 0, f); fl.push({ f, s }); }
+  const tail = new THREE.Group(); tail.position.set(0, 0.02, -0.92); body.add(tail);
+  mk(bake([-1, 1].map(s => [blob(0.15, s * 0.1, 0, -0.12, 0.55, 0.16, 1.15, 0, s * -0.45), '#7d98ad'])), skin(), 0, 0, 0, tail);
+  root.scale.setScalar(1.1);
+  const st = { hide: 0, roll: 0 };
+  return { root, st, headY: 1.0, anim(t, s) {
+    const w = t * (3 + s.moving * 5), h = st.hide;
+    body.position.y = Math.sin(t * 1.5) * 0.05 * (1 - h); body.rotation.y = Math.sin(w) * 0.1 * s.moving; body.rotation.x = -0.12 * (1 - s.moving) - h * 0.2; body.rotation.z = st.roll + h * Math.sin(t * 2.2) * 0.07 + s.happy * Math.sin(t * 9) * 0.2;
+    tail.rotation.x = Math.sin(w) * (0.15 + 0.35 * s.moving); tail.rotation.z = s.happy * Math.sin(t * 14) * 0.5;
+    // frozen on the spot, flippers over eyes: if they can't see you, you can't see them
+    for (const { f, s: q } of fl) { f.position.set(lerp(q * 0.25, q * 0.15, h), lerp(0.06, 0.27, h), lerp(0.32, 0.89, h)); f.rotation.set(lerp(0.75 + Math.sin(w * 0.5) * 0.25, 3.2 + Math.sin(t * 1.7) * 0.06, h), 0, lerp(q * (0.8 + s.happy * Math.sin(t * 12) * 0.5), q * -0.25, h)); }
+    e.scale.y = blink(t, 0.1);
+  } };
+}
+
+// ---- Nell, a nautilus who has never once seen where they're going
+function buildNautilus() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const N = 74, cy = 0.44, cz = -0.16, end = -PI / 2 + 0.35, turns = TAU * 2, pts = [];
+  for (let i = 0; i <= N; i++) { const k = i / N, a = end - turns * (1 - k), r = 0.066 * Math.pow(4.2, k); pts.push(new V3(0, cy + Math.sin(a) * r, cz + Math.cos(a) * r)); }
+  const shell = tubeVar(pts, k => 0.064 * Math.pow(4.2, k), 22), cream = C('#fff4e0'), rust = C('#e0703c');
+  vcolor(shell, () => {}); const p = shell.attributes.position;
+  const col = (c, x, y, z) => { const a = Math.atan2(y - cy, z - cz), r = Math.hypot(y - cy, z - cz), st = smooth(-0.1, 0.35, Math.sin(a * 9 + r * 5 + Math.abs(x) * 3)), up = smooth(-0.35, 0.25, y - cy) * smooth(0.36, 0.05, z); c.copy(cream).lerp(rust, st * clamp(up + smooth(0.3, 0.12, r) * 0.4, 0, 1)); };
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 0.92);
+  const hood = C('#f3a06a'), hood2 = C('#c9603a');
+  const parts = [[shell, col], [blob(0.27, 0, 0.23, 0.1, 0.95, 0.92, 0.85, 0, 0, 0, 24, 16), (c, x, y, z) => { c.copy(hood).lerp(hood2, smooth(0.2, 0.42, y)); if (fbm(x * 16 + 2, y * 16 + z * 9) > 0.62) c.lerp(cream, 0.5); }], [smileGeo(0.034, 0, 0.18, 0.322, 0.1), '#7a2436']];
+  for (const s of [-1, 1]) parts.push([blob(0.034, s * 0.168, 0.175, 0.27, 1.2, 0.75, 0.5), '#ff8e8e']);
+  mk(bake(parts), skin(), 0, 0, 0, body); const e = eyes(body, 0.072, 0.122, 0.285, 0.26);
+  const tg = []; for (let i = 0; i < 13; i++) { const a = PI + (i / 12) * PI, l = 0.2 + (i % 3) * 0.05, x = Math.cos(a) * 0.15, y = Math.sin(a) * 0.09; tg.push([tubeVar(new THREE.CatmullRomCurve3([new V3(x, y, 0), new V3(x * 1.35, y * 1.4 - 0.03, l * 0.5), new V3(x * 1.6, y * 1.1 - 0.05, l), new V3(x * 1.7, y * 0.5, l * 1.25)]).getPoints(9), k => 0.026 * (1 - k * 0.55), 6), '#ffd0a6']); }
+  const tent = new THREE.Group(); tent.position.set(0, 0.13, 0.22); body.add(tent); mk(bake(tg), skin(), 0, 0, 0, tent);
+  root.scale.setScalar(1.25);
+  const st = { bump: 0 };
+  return { root, st, headY: 1.3, anim(t, s) {
+    const jet = Math.sin(t * 2.6);
+    body.position.y = Math.sin(t * 1.3) * 0.06; body.rotation.x = -0.08 * s.moving + jet * 0.05 * s.moving - st.bump * 0.45; body.rotation.z = Math.sin(t * 0.9) * 0.06 + s.happy * Math.sin(t * 8) * 0.2;
+    tent.scale.set(1 + jet * 0.08, 1 + jet * 0.08, 1 - jet * 0.16); tent.rotation.x = Math.sin(t * 1.7) * 0.12 + s.happy * Math.sin(t * 13) * 0.3; e.scale.setScalar(1 + st.bump * 0.25); e.scale.y *= blink(t, 0.7);
+  } };
+}
+
+// ---- Marigold, a dugong with a great respect for naps
+function buildDugong() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const pts = [new V3(0, 0.02, -1.35), new V3(0, 0.03, -1.0), new V3(0, 0.05, -0.5), new V3(0, 0.05, 0.05), new V3(0, 0.05, 0.5), new V3(0, 0.03, 0.85)];
+  const tube = tubeVar(new THREE.CatmullRomCurve3(pts).getPoints(34), t => 0.1 + 0.33 * Math.pow(Math.sin(clamp(t * 0.86 + 0.06, 0, 1) * PI), 0.8), 22);
+  const back = C('#a695b4'), belly = C('#efdfe2'), pale = C('#d8c6d6');
+  const hide = (c, x, y, z, nx, ny) => { c.copy(belly).lerp(back, smooth(-0.55, 0.15, ny)); if (ny > 0.3 && fbm(x * 5 + 7, z * 5) > 0.6) c.lerp(pale, 0.55); };
+  const parts = [[tube, hide], [blob(0.29, 0, 0.06, 0.93, 0.95, 0.92, 1.02, 0, 0, 0, 24, 18), hide], [blob(0.2, 0, -0.08, 1.17, 1.12, 0.82, 0.78, 0, 0, 0, 22, 14), (c, x, y, z, nx, ny) => c.copy(pale).lerp(belly, smooth(0.3, -0.4, ny))], [smileGeo(0.06, 0, -0.1, 1.325, 0.15), '#7d4a5c']];
+  for (const s of [-1, 1]) parts.push([blob(0.022, s * 0.06, 0.04, 1.29, 1, 0.8, 0.6), '#6d5a78'], [blob(0.055, s * 0.2, -0.01, 1.12, 0.7, 0.7, 1), '#ffa3b1']);
+  // the flower they were named after
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; parts.push([put(blob(0.06, 0, 0, 0, 1, 0.45, 1, 0, 0, 0, 10, 6), Math.cos(a) * 0.088, 0, Math.sin(a) * 0.088).rotateZ(-0.55).translate(0.155, 0.335, 0.9), '#ff9d2e']); }
+  parts.push([blob(0.06, 0.16, 0.348, 0.9, 1, 0.7, 1, 0, 0, -0.55), '#ffe07a']);
+  mk(bake(parts), skin(), 0, 0, 0, body); const e = eyes(body, 0.045, 0.2, 0.13, 1.105);
+  const fl = []; for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(s * 0.33, -0.12, 0.5); body.add(f); mk(bake([[blob(0.19, s * 0.1, -0.12, 0, 0.55, 1.15, 0.28, 0, 0, s * 0.55), '#9886a8']]), skin(), 0, 0, 0, f); fl.push({ f, s }); }
+  const fluke = new THREE.Group(); fluke.position.set(0, 0.02, -1.28); body.add(fluke);
+  mk(bake([-1, 1].map(s => [blob(0.27, s * 0.2, 0, -0.17, 1.05, 0.13, 0.62, 0, s * 0.55), '#9886a8'])), skin(), 0, 0, 0, fluke);
+  root.scale.setScalar(1.15);
+  const st = { nap: 1 }, nose = new V3(0, 0.05, 1.5);
+  return { root, st, nose, headY: 1.15, anim(t, s) {
+    const n = st.nap, b = Math.sin(t * 1.25), w = Math.sin(t * 2.1);
+    body.position.y = lerp(0.72 + w * 0.05, 0.34, n) + s.happy * 0.12; body.scale.set(1 + b * 0.025 * n, 1 + b * 0.035 * n, 1);
+    body.rotation.x = lerp(0.16 - w * 0.05, -0.06, n) - s.happy * 0.25; body.rotation.z = s.happy * Math.sin(t * 5) * 0.16 + n * 0.1;
+    fluke.rotation.x = lerp(Math.sin(t * 2.1 - 1) * 0.4, -0.1, n); for (const { f, s: q } of fl) { f.rotation.x = lerp(0.5 + w * 0.3, 1.1, n); f.rotation.z = q * (0.25 + s.happy * Math.sin(t * 7) * 0.5); }
+    e.scale.y = lerp(blink(t, 0.3), 0.14, smooth(0.5, 0.9, n) * (1 - Math.min(1, s.happy * 2)));
+  } };
+}
+
+// ---- Ember, a bobtail squid who carries their own light and still isn't keen on the dark
+function buildBobtail() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const top = C('#6a4fc4'), mid = C('#b06fd8'), low = C('#ffb9a8'), fleck = C('#ffd98a');
+  const coat = (c, x, y, z, nx, ny) => { c.copy(low).lerp(mid, smooth(-0.6, 0.05, ny)).lerp(top, smooth(0.1, 0.8, ny)); if (ny > -0.1 && fbm(x * 21 + 4, z * 21 + y * 17) > 0.62) c.lerp(fleck, 0.75); };
+  const parts = [[blob(0.29, 0, 0.12, -0.12, 0.96, 0.95, 1.05, -0.35, 0, 0, 30, 22), coat], [blob(0.235, 0, 0.02, 0.1, 1.12, 0.9, 0.95, 0, 0, 0, 26, 18), coat], [smileGeo(0.04, 0, -0.05, 0.322, 0.3), '#5b1f38']];
+  for (const s of [-1, 1]) parts.push([blob(0.042, s * 0.185, -0.045, 0.255, 1.1, 0.7, 0.5), '#ff7f98']);
+  mk(bake(parts), skin(), 0, 0, 0, body); const e = eyes(body, 0.078, 0.125, 0.07, 0.262);
+  // a fringe of short arms, two of them reaching forward to hold the light
+  const arm = (a, b, c, r = 0.034) => tubeVar(new THREE.CatmullRomCurve3([new V3(...a), new V3(...b), new V3(...c)]).getPoints(8), k => r * (1 - k * 0.45), 8), fr = [];
+  for (let i = 0; i < 6; i++) { const a = lerp(-1.15, 1.15, i / 5), x = Math.sin(a), z = Math.cos(a); fr.push([arm([x * 0.14, 0, z * 0.1], [x * 0.21, -0.12, z * 0.17], [x * 0.27, -0.15, z * 0.27]), i % 2 ? '#c98be6' : '#b577dc']); }
+  const fringe = new THREE.Group(); fringe.position.set(0, -0.12, 0.07); body.add(fringe); mk(bake(fr), skin(), 0, 0, 0, fringe);
+  const hold = new THREE.Group(); hold.position.set(0, -0.13, 0.2); body.add(hold); mk(bake([-1, 1].map(s => [arm([s * 0.1, 0, 0], [s * 0.15, -0.03, 0.15], [s * 0.05, 0.0, 0.25], 0.036), '#d79bee'])), skin(), 0, 0, 0, hold);
+  const bulbM = new THREE.MeshStandardMaterial({ color: '#ffe0a0', emissive: '#ffa63a', emissiveIntensity: 1, roughness: 0.3 }), bulb = mk(new THREE.SphereGeometry(0.072, 16, 12), bulbM, 0, 0.045, 0.25, hold, false);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#ffb858', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.3 })); halo.position.copy(bulb.position); hold.add(halo);
+  const fins = []; for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(s * 0.24, 0.2, -0.17); body.add(f); mk(bake([[blob(0.12, s * 0.08, 0.02, 0, 1, 0.85, 0.2, 0, s * 0.3), '#cf9bf0']]), skin(), 0, 0, 0, f, false); fins.push({ f, s }); }
+  root.scale.setScalar(1.15);
+  const st = { shiver: 0, sleepy: 0 };
+  return { root, st, headY: 0.8, anim(t, s) {
+    body.position.set(Math.sin(t * 38) * 0.012 * st.shiver, 0.08 + Math.sin(t * 1.8) * 0.05, 0); body.rotation.z = Math.sin(t * 1.4) * 0.05 + s.happy * Math.sin(t * 9) * 0.25; body.rotation.x = st.sleepy * 0.12;
+    for (const { f, s: q } of fins) f.rotation.z = q * (0.15 + Math.sin(t * 9) * 0.45); fringe.scale.set(1 + Math.sin(t * 2.3) * 0.06, 1, 1 + Math.sin(t * 2.3) * 0.06); hold.rotation.x = Math.sin(t * 1.6) * 0.08 - s.happy * 0.5;
+    const pulse = 0.88 + 0.12 * Math.sin(t * 2.4); bulbM.emissiveIntensity = (0.6 + s.night * 1.1 + s.happy * 0.6) * pulse; halo.scale.setScalar(0.65 + s.night * 0.55 + s.happy * 0.3); halo.material.opacity = (0.25 + s.night * 0.3) * pulse;
+    e.scale.y = lerp(1, 0.45, st.sleepy) * blink(t, 0.55);
+  } };
+}
+
+// ---------------------------------------------------------------- their little treasures, for buildTreasure in 05b-keepsakes.js
+const NEW_TREASURES = {
+  spoon(g) { const m = std('#d9e3ea', { phys: true, m: 0.85, r: 0.2 }); m.envMapIntensity = 2; const o = new THREE.Group(); o.rotation.z = -0.35; g.add(o); mk(blob(0.09, 0, 0.36, 0, 0.85, 1.2, 0.3), m, 0, 0, 0, o); mk(tubeVar([new V3(0, 0.02, 0), new V3(0, 0.14, 0.01), new V3(0, 0.27, 0)], k => 0.026 - k * 0.01, 8), m, 0, 0, 0, o); },
+  periscope(g) { mk(new THREE.CylinderGeometry(0.055, 0.06, 0.36, 16), M.brass, 0, 0.18, 0, g); mk(new THREE.TorusGeometry(0.06, 0.016, 8, 18), M.copper, 0, 0.12, 0, g).rotation.x = PI / 2; const h = mk(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 16), M.brass, 0, 0.39, 0.04, g); h.rotation.x = PI / 2; mk(new THREE.CircleGeometry(0.046, 18), M.glassDark, 0, 0.39, 0.117, g, false); mk(new THREE.TorusGeometry(0.052, 0.013, 8, 18), M.copper, 0, 0.39, 0.115, g, false); for (const s of [-1, 1]) mk(new THREE.CapsuleGeometry(0.018, 0.08, 4, 8), M.leather, s * 0.1, 0.1, 0, g).rotation.z = PI / 2; },
+  marble(g) { const b = new THREE.SphereGeometry(0.16, 28, 20), a = C('#38c6c0'), w = C('#ffffff'), y = C('#ffcf4a'); vcolor(strip(b), (c, x, q, z) => { const k = Math.sin(Math.atan2(z, x) * 2 + q * 20); c.copy(a).lerp(w, smooth(0.2, 0.5, k)).lerp(y, smooth(0.75, 0.95, k)); }); mk(b, std('#ffffff', { vc: true, phys: true, r: 0.08, cc: 1 }), 0, 0.16, 0, g); },
+  rosette(g) { const pet = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; pet.push([blob(0.052, Math.cos(a) * 0.12, 0.27 + Math.sin(a) * 0.12, 0, 1, 1, 0.4, 0, 0, 0, 10, 6), i % 2 ? '#ff6f7d' : '#ff9aa2']); } for (const s of [-1, 1]) pet.push([put(new THREE.BoxGeometry(0.07, 0.2, 0.018), s * 0.055, 0.1, -0.01, 0, 0, s * 0.25), '#ff6f7d']); pet.push([blob(0.1, 0, 0.27, 0.02, 1, 1, 0.35), '#ffe6a3'], [blob(0.035, 0, 0.27, 0.055, 1, 1, 0.4), '#ffb02e']); mk(bake(pet), skin(), 0, 0, 0, g); },
+  ball(g) { const b = new THREE.SphereGeometry(0.18, 30, 20), cs = ['#ff6b6b', '#fff6e2', '#4fb6e8', '#fff6e2', '#ffd05a', '#fff6e2'].map(C); vcolor(strip(b), (c, x, y, z) => c.copy(Math.abs(y) > 0.168 ? cs[1] : cs[Math.floor((Math.atan2(z, x) / TAU + 0.5) * 5.999)])); mk(b, skin(), 0, 0.18, 0, g).rotation.set(0.35, 0.3, 0.3); },
+  mirror(g) { const o = new THREE.Group(); o.rotation.x = -0.15; g.add(o); const f = mk(new THREE.TorusGeometry(0.13, 0.028, 10, 28), M.brass, 0, 0.28, 0, o); f.scale.y = 1.15; const gm = std('#dff6ff', { phys: true, m: 0.9, r: 0.05, cc: 1 }); gm.envMapIntensity = 2.5; mk(new THREE.CircleGeometry(0.125, 28), gm, 0, 0.28, 0.004, o, false).scale.y = 1.15; mk(new THREE.CapsuleGeometry(0.026, 0.1, 4, 10), M.brass, 0, 0.07, 0, o); },
+  compass(g) { const o = new THREE.Group(); o.position.y = 0.19; o.rotation.x = -0.3; g.add(o); mk(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 32), M.brass, 0, 0, 0, o).rotation.x = PI / 2; mk(new THREE.CircleGeometry(0.145, 28), std('#fff6e2', { r: 0.6 }), 0, 0, 0.032, o, false); mk(bake([[put(new THREE.ConeGeometry(0.026, 0.115, 4).scale(1, 1, 0.3), 0, 0.055, 0), '#4f9fd6'], [put(new THREE.ConeGeometry(0.026, 0.115, 4).scale(1, 1, 0.3), 0, -0.055, 0, 0, 0, PI), '#ff6b5e'], [blob(0.016, 0, 0, 0.008), '#d6a246']]), skin(), 0, 0, 0.042, o, false).rotation.z = -0.5; mk(new THREE.TorusGeometry(0.035, 0.012, 8, 14), M.brassDark, 0, 0.2, 0, o); },
+  pillow(g) { const b = new THREE.BoxGeometry(2, 2, 2, 12, 12, 6), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = (1 - x * x) * (1 - y * y); p.setXYZ(i, x * 0.2 * (1 - 0.1 * (1 - y * y)), y * 0.15 * (1 - 0.1 * (1 - x * x)), z * (0.015 + 0.075 * Math.pow(Math.max(0, k), 0.45))); } const w = weld(b), a = C('#8fcf8a'), s = C('#f7f3d8'); vcolor(w, (c, x) => c.copy(a).lerp(s, smooth(0.2, 0.5, Math.sin(x * 62)))); mk(w, std('#ffffff', { vc: true, phys: true, r: 0.8, cc: 0, sheen: 0.6 }), 0, 0.16, 0, g).rotation.x = -0.35; },
+  glowstar(g) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i / 10 * TAU, r = i % 2 ? 0.095 : 0.18; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const e = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }); mk(e, new THREE.MeshStandardMaterial({ color: '#fff0a8', emissive: '#ffd95a', emissiveIntensity: 0.6, roughness: 0.5 }), 0, 0.2, -0.02, g).rotation.z = 0.15; },
+  lamp(g) { mk(new THREE.CylinderGeometry(0.13, 0.15, 0.06, 20), M.brass, 0, 0.03, 0, g); mk(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 18), new THREE.MeshPhysicalMaterial({ color: '#fff0cf', roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.16, 0, g, false); mk(new THREE.SphereGeometry(0.055, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffb648', emissiveIntensity: 1.4 }), 0, 0.15, 0, g, false); mk(new THREE.ConeGeometry(0.15, 0.1, 20), M.brass, 0, 0.31, 0, g); mk(new THREE.TorusGeometry(0.05, 0.012, 8, 18), M.brassDark, 0, 0.39, 0, g); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + PI / 4; mk(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), M.brassDark, Math.cos(a) * 0.115, 0.16, Math.sin(a) * 0.115, g, false); } const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#ffc36a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.4 })); h.scale.setScalar(0.6); h.position.y = 0.16; g.add(h); },
+};
 
 // ---------------------------------------------------------------- creature roster and lines
 const LINES = {
@@ -1736,9 +1945,120 @@ const BONDS = {
 };
 const LEVELS = ['New friend', 'Good friend', 'Close friend', 'Best friend'];
 
+// ---------------------------------------------------------------- the newcomers' lines, favours, stories and keepsakes
+// They join LINES, BONDS and ORDER, so the journal, favours and hearts treat them like everybody else.
+const NEWCOMERS = ['noodle', 'tumble', 'bobbin', 'nell', 'marigold', 'ember']; // in the order they turn up
+Object.assign(LINES, {
+  noodle: { name: 'Noodle', kind: 'Garden eel', likes: 'A good look round', note: 'Lives in a hole with four cousins next door. Pops up for a hop.', hint: 'Ducks into the sand if you walk up. Try a hop.',
+    first: "You hopped! Nobody ever hops! I'm Noodle. I thought you were a wave with feet.",
+    day: ["I've never been anywhere. But I've looked at a lot of it.", "My hole's just my size. I had it fitted, by digging it.", "The cousins don't say much. They sway. It's mostly agreeing.", "Something floats past, I have it for lunch. I'm basically in a very good restaurant.", "What's it like having two legs? Do they take turns, or is it a race?"],
+    night: ["I sleep standing up with my head in. It's like being a letter in an envelope.", "Night looks very big from down here. I keep one eye out in case it does something."] },
+  tumble: { name: 'Tumble', kind: 'Sea star', likes: 'Going the round way', note: 'Travels only by cartwheel. Needs a moment afterwards.', hint: 'Cartwheels along the sand past the pebble garden.',
+    first: "Whoa. Hang on. Which one of you is real? I'm Tumble! I'll be with you as soon as the reef stops.",
+    day: ["Walking's fine if you like seeing things the same way up.", "I've got five arms and they all want to go first.", "My record's nine in a row. I don't remember the last four.", "The trick with being dizzy is to lean into it. Not that way. There you go.", "I waved at you before. You might have thought I was falling over. It was both."],
+    night: ["I do slow ones at night. You can see the lights go round.", "If you lie on your back you can pretend you're one of the ones in the sky."] },
+  bobbin: { name: 'Bobbin', kind: 'Seal pup', likes: 'Sneaking', note: 'Creeps up behind you. Believes they are invisible.', hint: 'Something keeps following you out east. Turn around!',
+    first: "You can SEE me? But I had my flippers over my eyes! I'm Bobbin. You're really good at this.",
+    day: ["I wasn't following you. I was just going everywhere you went, afterwards.", "Do you want to see my rock impression? You already did! That was it!", "I go up for a breath, then I come straight back so I don't miss anything.", "Your boots go thup thup thup, so I go shh shh shh. It's teamwork.", "I can hold my breath for ages. I can't hold a secret for any."],
+    night: ["It's easier to sneak in the dark. It's harder to know if it worked.", "I'm not tired. I'm just doing long blinks."] },
+  nell: { name: 'Nell', kind: 'Nautilus', likes: 'Finding out where they are', note: 'Swims backwards. Is often surprised, never upset.', hint: 'Drifts about backwards, beyond the near kelp. Mind out.',
+    first: "Oh! Something's behind me. In front of me. Oh, it's a person! Hello, I'm Nell. I never see it coming.",
+    day: ["I can see everywhere I've been. It's a lovely view.", "People say look where you're going. I'd much rather be told.", "I add a room to my shell every month. I don't use the old ones. I just like knowing they're there.", "I set out for the arch this morning. How close am I?", "I've met nearly everyone here by bumping into them. It saves being shy."],
+    night: ["I go up at night and down in the day. Backwards, both ways.", "The dark makes no difference to me. I wasn't looking anyway."] },
+  marigold: { name: 'Marigold', kind: 'Dugong', likes: 'Seagrass and a lie-down', note: 'Naps between snacks, and snacks between naps.', hint: 'Follow the snoring bubbles, out past the blue deep.',
+    first: "Mm? Oh, hello, love. Was I snoring? I'm Marigold. Sit down, there's plenty of sand.",
+    day: ["I've had breakfast. And second breakfast. This is just grass.", "You don't have to be doing anything, you know. You can just be near something.", "They used to mistake us for mermaids. I don't know who was more flattered.", "The flower stays where I put it. We've an understanding.", "I leave a little trail where I've been eating. If you're lost, follow it and there'll be me at the end."],
+    night: ["Shh, now. Even the current's gone soft.", "I'm awake. I'm resting my face."] },
+  ember: { name: 'Ember', kind: 'Bobtail squid', likes: 'Company after dark', note: 'Carries their own light. Would still rather share yours.', hint: 'A small light behind your home. Braver with company.',
+    first: "Is that your light? Can I stand in it? I'm Ember. I've got one too, but it's better with two.",
+    day: ["I like the daytime. You can see what everything is before it gets to you.", "I come from the deep part. It's very nice, only nobody left a light on.", "I practise being brave when it's sunny. It's easier to concentrate.", "Sorry about the yawning. I kept watch all night. Nothing happened. I was very thorough.", "My light's called Doris. She's quite shy in the mornings."],
+    night: ["Is it all right if I walk next to you? I know I don't walk.", "I looked at the dark for a whole minute today. It blinked first."] },
+});
+Object.assign(BONDS, {
+  noodle: {
+    favours: [
+      { t: 'find', kind: 'spoon', at: [-4.5, 9.5], ask: "I had a spoon for tidying my hole. I flung out some sand and I think I flung the spoon. It'll be over towards your place.", hint: 'a little silver spoon, on the sand beside your home', got: 'A little silver spoon, full of sand.', thanks: "My digging spoon! Now I can do the back bedroom. It's also the front bedroom." },
+      { t: 'sit', at: [26, 7.5], ask: "What's the far side like? All the way out east? Could you go and stand there, and then tell me exactly?", hint: 'a quiet moment on the open sand, far to the east', got: 'Wide and golden, with room for nearly everything.', thanks: "Wide and golden. I'm going to think about that with my eyes shut. That's how I travel." },
+      { t: 'tell', to: 'tumble', ask: "Can you ask Tumble what upside down looks like? I only ever go up and down. I've never gone over.", hint: 'a question for Tumble, past the pebble garden', reply: "Upside down? It's the same, but the sand's the sky and everyone's hair is brave. Tell Noodle to try it lying down!", thanks: "The sand's the sky! I tipped my head and I nearly saw it. The cousins had to sit down." },
+    ],
+    gift: { kind: 'periscope', name: 'A small periscope', text: "This is for looking at things without getting out of bed. I don't need it, because I am one. But I thought that if you ever have a day when you'd rather stay in your hole, you could still see who's about. It'll mostly be me." },
+    stories: [
+      { title: 'The view from here', text: "When you live in a hole, people think you must be bored. But I've had the same view all my life and it's never been the same twice.\n\nI saw it when it was all colours. I saw it go pale, one bit at a time, like somebody turning down lamps. The cousins stopped looking. I kept on, in case.\n\nSo I was the first one who saw you land. You fell over. It was the best thing I'd seen in years." },
+      { title: 'All the way out', text: "I did something. Last night, when it was quiet, I came all the way out. My whole self. Even the end, and I'd never met the end.\n\nI swam once round the hole. It took no time at all. Then I went back in and my heart was going like anything.\n\nIt turns out the hole wasn't keeping me in. It was just somewhere to come back to. You've got one of those too. It's got a lantern by the door." },
+    ],
+    chat: [["I saw you coming from ages away. I see everything from ages away.", "The cousins did a special sway for you. Did you notice? It was subtle."], ["I dug the hole a bit wider, so there's room for you to put a hand in.", "I've been practising hops. I go up, and then I just stay there. It's not quite right."], ["Of everything I've looked at, you're the bit I look for."]],
+  },
+  tumble: {
+    favours: [
+      { t: 'find', kind: 'marble', at: [-19, 18.5], ask: "I had a marble and we were having a race. It won. It's still going, for all I know. Try down the far end, past the lanterns?", hint: 'a swirly marble, on the far sand past the lantern hollow', got: 'A swirly marble. It rolls to a stop by your boot.', thanks: "There's the champion! No hard feelings. Well, it's a marble, so quite hard." },
+      { t: 'sit', at: [1.6, -6.2], ask: "I need a landing spot for a big one. There's an open bit right in the middle of the reef. Would you stand there and see how it feels underfoot?", hint: 'a moment on the open sand in the middle of the reef', got: 'Flat, soft and very good for landing on.', thanks: "Flat and soft! That's the dream. I'll put it on the list, under 'places to fall over'." },
+      { t: 'tell', to: 'moss', ask: "Would you ask Mossback how you go in a straight line? For a friend. The friend is me.", hint: 'a question for Mossback, over the turtle shelf', reply: "A straight line? Never swum one in my life. Tell Tumble you just keep going round, only bigger.", thanks: "Going round, only bigger! So I've been doing it right this whole time!" },
+    ],
+    gift: { kind: 'rosette', name: 'First prize', text: "I won this for coming first in a race. I was the only one in it, but I still had to finish. I want you to have it, because you've been putting this whole reef back together and nobody even said ready, set, go." },
+    stories: [
+      { title: 'The first one', text: "The first cartwheel was an accident. I was walking the usual way, very slowly, and a wave got under me.\n\nOver I went. Sand, sky, sand, sky. I thought, well, this is awful. Then about halfway through I thought, hang on.\n\nI've been doing them on purpose ever since. Most of my best things started as falling over." },
+      { title: 'The arm that grew back', text: "Can I show you something? This arm's a bit smaller. I lost the first one ages ago, when the reef was going quiet, and I was so cross about it. I went round in lopsided circles for a month.\n\nThen a tiny one started. You couldn't rush it. It just came, a bit every day, whether I was looking or not.\n\nI thought of that when I saw your corals coming up. Things that are missing aren't always gone. Sometimes they're just small." },
+    ],
+    chat: [["There are three of you today! Oh, no, it's settling. There's one. Good one, too.", "I did a wobbly one and pretended it was a dance. You'd have clapped."], ["I named a cartwheel after you. It's a bit slow and it never falls over.", "When I'm dizzy I look at your helmet. It's the only thing that stays put."], ["Everything goes round and round, and then there's you, right in the middle, holding still."]],
+  },
+  bobbin: {
+    favours: [
+      { t: 'find', kind: 'ball', at: [18, 11.5], ask: "I threw my ball so I could sneak up on it, and then I snuck so well that I lost it! It's a stripy one, over near the kelp by your house!", hint: 'a stripy ball, on the sand by the near kelp', got: 'A stripy ball. It looks like it wants to play.', thanks: "My ball! I'm going to throw it again RIGHT NOW. Don't look where it goes!" },
+      { t: 'sit', at: [22, 20], ask: "Let's play hide and seek! You go right down to the south-east corner and count. I'll hide. No following me following you!", hint: 'a slow count, in the far south-east corner', got: 'Eight, nine, ten. There is a tail sticking out of that kelp.', thanks: "You didn't find me! I followed you the whole way there and hid behind YOU!" },
+      { t: 'tell', to: 'puff', ask: "I snuck up on Puff and they went BIG and I got a fright and then we both hid. Can you say sorry? I can't, I'm hiding!", hint: 'a sorry for Puff, in the sunny shallows', reply: "That was Bobbin? I thought it was a very fast rock! Tell them it's all right. I liked the hiding part.", thanks: "They liked the hiding part? That's MY favourite part! I'm going to go and hide near them!" },
+    ],
+    gift: { kind: 'ball', name: 'The stripy ball', text: "You can have my ball. My actual one! It's a very good ball because it always comes back if you throw it up. If you throw it sideways you have to go and get it, but then you've been on an adventure. Anyway, now you have to come and play, because you've got the ball. That's the rule." },
+    stories: [
+      { title: 'How to be invisible', text: "Do you want to know how it works? You put your flippers over your eyes and then you think, very hard, 'I am sand.'\n\nIt works on nearly everyone. Mossback swam right past me and said, 'What a lovely bit of sand.' Then they gave the sand a pat.\n\nIt doesn't work on you. I've decided I don't mind. It's quite nice when somebody always knows you're there." },
+      { title: 'The time I got lost', text: "I followed a boat once. It was a really good sneak. When I looked up there wasn't any reef, just blue, all the way round.\n\nI put my flippers over my eyes, but it was still blue.\n\nSo I listened. And a long way off there was a sound like thup, thup, thup. I didn't know what it was, but I liked it, so I followed it. That's all I've been doing, you know. I've been following you home." },
+    ],
+    chat: [["I was behind you for AGES. I saw you trip on that rock. I didn't tell anyone.", "Look behind you! No, the other behind! Hee hee!"], ["I taught a glimmerfish to sneak. Now there's always one behind ME.", "If you ever get lost, just stop. I'll bump into you."], ["I used to follow you to see where you were going. Now I just like the bit where I'm with you."]],
+  },
+  nell: {
+    favours: [
+      { t: 'find', kind: 'mirror', at: [-4, 28], ask: "Somebody gave me a mirror, so I could see what was coming. I put it down to have a think. It's wherever I was before I was here. South, I should say.", hint: 'a hand mirror, on the sand at the far south', got: 'A hand mirror. You look very shiny in it.', thanks: "Ah, there's the future! It's got a helmet on. How reassuring." },
+      { t: 'sit', at: [27, -3], ask: "I bumped something soft at the eastern edge, ever so gently, and I never found out what. Would you stand there and see if anything's upset?", hint: 'a quiet moment at the eastern edge of the reef', got: 'Only sand, and it seems quite all right about it.', thanks: "It was only sand? Oh, I am glad. I'd been composing an apology." },
+      { t: 'tell', to: 'sola', ask: "Sola can see everything from up there. Would you ask if they'd call out when I'm about to hit something? A little 'left a bit' would do.", hint: 'a request for Sola, over the blue deep', reply: "Left a bit? Of course. Though I've watched for weeks, and Nell only ever bumps into friends.", thanks: "Only ever friends? Well, then. Tell them not to worry. I'll carry on as I am." },
+    ],
+    gift: { kind: 'compass', name: 'A backwards compass', text: "It points to where you've just been. I know that sounds unhelpful, but I've used it all my life and I've never been lost, only surprised. If you ever feel you aren't getting anywhere, have a look at it. You'll see how far you've come." },
+    stories: [
+      { title: 'All my old rooms', text: "I live in the front room of my shell. Behind me there are thirty others, each a little smaller, all the way back to the one I was born in. You'd need to be a crumb to fit.\n\nI can't go back into them. I sealed every door myself. But they're what keeps me afloat, you see. They're full of nothing but the lightest air.\n\nThat's what I think the past is for. You don't live in it. It just holds you up." },
+      { title: 'The view behind', text: "When I left this reef, I watched it the whole way. That's the trouble with going backwards. Everybody else gets to look at where they're off to.\n\nI saw it get smaller, and paler, until it was a dot. And I kept my eye on the dot, for years.\n\nSo I noticed, before anyone, when it turned pink. I thought, somebody's there. And I turned round, for the first time in my life, and swam at it backwards as fast as I could." },
+    ],
+    chat: [["Was that you I bumped, or the last one? You're softer than the rock.", "I'm so pleased I ran into you. I do mean it literally."], ["I've started aiming for you. I still miss, but in your general direction.", "I put today in a room and shut the door gently. It was a good one."], ["I've never known what's coming. But lately I've been looking forward to it."]],
+  },
+  marigold: {
+    favours: [
+      { t: 'find', kind: 'pillow', at: [-10, -23], ask: "I've mislaid my pillow, love. The green stripy one. I had it for my nap up north, behind the blue deep, and then I had a different nap.", hint: 'a green stripy pillow, up north behind the blue deep', got: 'A green stripy pillow. It smells of seagrass.', thanks: "Oh, that's it. You're a treasure. Wait there while I test it." },
+      { t: 'sit', at: [20, -14], ask: "There's a patch by the turtle shelf I've been saving for a special nap. Would you go and sit in it a while? It'll want warming up.", hint: 'a lazy moment beside the turtle shelf', got: 'You nearly nod off standing up.', thanks: "Nearly nodded off, did you? Then it's perfect. We'll tell no one." },
+      { t: 'tell', to: 'shelby', ask: "Would you tell Shelby I'm sorry I leaned on the doorstep? I thought it was a very small hill.", hint: 'an apology for Shelby, by your front door', reply: "That was Marigold? I thought it was the weather! Tell them they can lean any time. It was lovely and warm.", thanks: "Any time? Well, isn't that kind. I'll bring the flower." },
+    ],
+    gift: { kind: 'pillow', name: 'The good pillow', text: "I want you to have my good pillow. I stuffed it myself, with the softest bits of the meadow. You're always up and about, mending this and that, and it's very fine work. But the reef will keep growing while you're asleep, love. That's when it does most of it." },
+    stories: [
+      { title: 'What the grass knows', text: "When I was a calf the meadow went on for a day and a half. You could eat your way from one end to the other and by the time you got back it had all come up again.\n\nMy gran used to say you never take the last of anything. You leave a bit, and you say thank you, and you go and have a lie-down.\n\nThat's all looking after something is, really. Most people get the first two and forget the lie-down." },
+      { title: 'The long nap', text: "I'll tell you something. When the reef went pale I had a very long nap. It wasn't the good sort. It was the sort you have so you needn't look.\n\nThen something tickled my nose. It was one blade of grass. New, and that green. I hadn't seen a green like it in years.\n\nI didn't eat it. That's how you know I was moved. I just lay next to it, and in the morning there were two." },
+    ],
+    chat: [["There you are, love. I've kept you a warm spot. It's all of this side.", "I dreamt about you. You were eating a sandwich the size of a boat."], ["You look like you've been carrying something. Put it down a minute. It'll still be there.", "I like it when you stand about. Hardly anyone's good at it."], ["I've napped all over this sea, and I only sleep right through when you're about."]],
+  },
+  ember: {
+    favours: [
+      { t: 'find', kind: 'glowstar', at: [-10, 26], ask: "I had a glow star to put up at bedtime. I dropped it when I heard a noise. The noise was me. It's somewhere past the lantern hollow.", hint: 'a glow star, on the sand past the lantern hollow', got: 'A glow star, still faintly glowing.', thanks: "You went out there and got it? In your own boots? I'm going to sleep right underneath it." },
+      { t: 'sit', at: [-19, -3], ask: "Is there anything in the gap by the far kelp, past the pebble garden? I'm nearly sure there isn't. Could you stand there and be sure for me?", hint: 'a moment in the gap by the far kelp grove', got: 'Nothing there but a small, polite snail.', thanks: "A polite snail? Oh, that's all right, then. I was imagining an impolite one." },
+      { t: 'tell', to: 'inky', ask: "There's a rock under the arch that looks at me. Could you ask Inky if they know it?", hint: 'a question for Inky, under the arch', reply: "The rock that looks? That's me! I was looking because they've got such a lovely light. Oh, tell them hello!", thanks: "It was Inky the whole time? So it wasn't looking at me. It was looking out for me." },
+    ],
+    gift: { kind: 'lamp', name: 'A little brass lamp', text: "I made it out of things I found, and I lit it off my own light, so it's sort of a cousin of Doris. It's in case you ever come home late and I've fallen asleep. I didn't want you to have to come in to a dark house. Nobody should have to do that." },
+    stories: [
+      { title: 'Down where I started', text: "Where I come from it's dark all the time, and everybody has a light. But they keep them low, and they don't come close. You just see little dots, a long way off, minding their own business.\n\nI used to blink at them. Hello. Hello. I don't think they knew it was for them.\n\nThen one day I looked up and there was a dot that was yellow, and it was moving about, and it bumped into something and said sorry to it. So I came up." },
+      { title: 'Being brave', text: "I asked everyone how you stop being scared of the dark. Mossback said to wait. Tumble said to spin. Bobbin said to shut your eyes, but then it's just more dark.\n\nI asked you, and you didn't say anything. You just walked a bit slower, so that I could keep up.\n\nI'm still scared of it. But last night I saw somebody small, all by themselves, looking worried. So I went over and I said, 'Do you want to stand in my light?' And they did." },
+    ],
+    chat: [["You're here! Doris went all bright. She does that.", "I counted the lights last night. There were loads. I put yours first."], ["I went round the corner on my own today. Then I came back and told you about it. That's now.", "If your lamp ever goes out, you can have half of mine."], ["It's still dark at night. It's just not empty."]],
+  },
+});
+ORDER.push(...NEWCOMERS);
+
 // ---------------------------------------------------------------- save state
 const SAVE_KEY = 'weefling-v1';
-const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bond: {}, fav: {}, wish: { day: '', ids: [], done: [] }, bottle: '', intro: false, muted: false, whale: 0 });
+const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bond: {}, fav: {}, wish: { day: '', ids: [], done: [] }, bottle: '', intro: false, muted: false, whale: 0, came: {} });
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) {} return fresh(); }
 let mainState = loadSave();
 let S = mainState;
@@ -1769,7 +2089,7 @@ const fill = new THREE.PointLight('#fff1dc', 9, 16, 1.1); scene.add(fill); // ca
 const extraJellies = [];
 for (let i = 0; i < 5; i++) { const j = buildJelly(0.45 + i * 0.07); scene.add(j.root); extraJellies.push({ m: j, ph: i * 1.7, r: 2.5 + i * 0.6 }); }
 
-const BUILD = { shelby: buildCrab, wisp: buildSeahorse, puff: buildPuffer, moss: buildTurtle, inky: buildOctopus, sola: buildManta, frill: buildNudi, lumen: () => buildJelly(1.1) };
+const BUILD = { shelby: buildCrab, wisp: buildSeahorse, puff: buildPuffer, moss: buildTurtle, inky: buildOctopus, sola: buildManta, frill: buildNudi, lumen: () => buildJelly(1.1), noodle: buildEel, tumble: buildStar, bobbin: buildSeal, nell: buildNautilus, marigold: buildDugong, ember: buildBobtail };
 const HOMES = {
   shelby: { x: HOME.x - 1.5, z: HOME.z + 4.5, r: 2.2, start: true, ground: true, helloR: 2.4 },
   wisp: { x: 15, z: 15, r: 1.8, start: true, y: 1.6, helloR: 2.6 },
@@ -1779,6 +2099,13 @@ const HOMES = {
   inky: { patch: 'arch', r: 2.0, ground: true, helloR: 2.4 },
   sola: { patch: 'deep', r: 6, y: 6, helloR: 3.4, shy: true },
   lumen: { patch: 'lantern', r: 2.2, y: 2.6, helloR: 2.8, night: true },
+  // newcomers: `need` is how many patches must be blooming before they turn up, `where` finishes "Someone new has turned up..."
+  noodle: { need: 1, x: -4.5, z: 3, r: 0, helloR: 2.6, where: 'in the middle of the reef' },
+  tumble: { need: 2, x: -19, z: 8.5, r: 3.4, helloR: 2.4, where: 'past the pebble garden' },
+  bobbin: { need: 3, x: 24, z: 0.5, r: 4, y: 0.9, helloR: 2.8, where: 'on the eastern sand' },
+  nell: { need: 4, x: 22, z: 11, r: 4.5, y: 0.9, helloR: 2.6, where: 'beyond the near kelp' },
+  marigold: { need: 5, x: -23, z: -12.5, r: 3.4, helloR: 3, where: 'past the blue deep' },
+  ember: { need: 6, x: 1.5, z: 18.5, r: 2.6, y: 1.3, helloR: 2.6, where: 'behind your home' },
 };
 const creatures = {};
 for (const id of ORDER) {
@@ -1799,20 +2126,20 @@ function makePortraits() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
     const r2 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true, alpha: true });
     r2.toneMapping = THREE.ACESFilmicToneMapping; r2.outputColorSpace = THREE.SRGBColorSpace;
-    const ps = new THREE.Scene(); ps.environment = scene.environment;
+    const ps = new THREE.Scene(); ps.environment = studio(r2); ps.environmentIntensity = 0.5;
     ps.add(new THREE.HemisphereLight('#bff2ff', '#e8d5b0', 1.6)); const dl = new THREE.DirectionalLight('#fff2d8', 2.6); dl.position.set(2, 4, 3); ps.add(dl);
     const pc = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
     // fit each model to the frame, whatever its size
-    const shoot = (root, side, up, room) => {
+    const shoot = (root, side, up, room, bust) => { // bust: [height, radius], for someone who is mostly underground
       ps.add(root); root.updateMatrixWorld(true); const box = new THREE.Box3();
       root.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
-      const mid = box.getCenter(new V3()), rad = box.getSize(new V3()).length() / 2;
+      const mid = box.getCenter(new V3()), rad = bust ? bust[1] : box.getSize(new V3()).length() / 2; if (bust) mid.y = bust[0];
       pc.position.set(side, up, 1).normalize().multiplyScalar(rad * room / Math.sin(PI / 12)).add(mid); pc.lookAt(mid);
       r2.setClearColor(0x000000, 0); r2.render(ps, pc); ps.remove(root); return cv.toDataURL('image/png');
     };
     for (const id of ORDER) {
       const m = BUILD[id](); m.anim && m.anim(1.2, { moving: 0, happy: 0, puffed: 0, night: 0.2, vis: 1 });
-      PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85);
+      PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85, m.bust);
     }
     for (const id of ORDER) PORTRAITS['gift-' + id] = shoot(buildTreasure(BONDS[id].gift.kind), 0.3, 0.4, 0.95); // their keepsakes
     { const m = buildWick(); m.anim(1.2, { happy: 0, lit: 1 }); PORTRAITS.wick = shoot(m.root, 0.55, 0.25, 0.85); }
@@ -2338,7 +2665,7 @@ function placeDiverAtHome() {
 function applyState() {
   backToReef();
   for (const [i, p] of PATCHES.entries()) { const on = !!S.restored[p.id]; p.u.uSpread.value = on ? p.r + 3 : 0; SEA.uRest.value[i] = on ? 70 : 0; p.orb.visible = !on; p.spreadAnim = null; }
-  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
+  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch] || S.came[id]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
   school.active = 18 + Object.keys(S.restored).length * 15;
   bottle.g.visible = S.bottle !== todayKey();
   if (bottle.g.visible) { const a = (new Date().getDate() * 2.3) % TAU; bottle.g.position.set(HOME.x + Math.cos(a) * 6 - 3, 0, HOME.z - 5 + Math.sin(a) * 2); bottle.g.position.y = groundH(bottle.g.position.x, bottle.g.position.z) + 0.12; }
@@ -2348,7 +2675,7 @@ function applyState() {
 // ---------------------------------------------------------------- friendships that grow
 // S.bond[id]: p points, day last chatted, lv level already celebrated, n next favour, h closer lines heard
 // S.fav[id]:  a favour under way: i which one, got true once it is ready to hand back
-// S.wish:     who is hoping for a favour today (two a day)
+// S.wish:     who is hoping for a favour today (two a day, or three once you know more than eight friends)
 // Nothing here ever goes down. Time away costs nothing, and a favour waits as long as it needs to.
 const favDef = id => BONDS[id].favours[S.fav[id].i];
 function bond(id) { return S.bond[id] || (S.bond[id] = { p: 0, day: '', lv: 0, n: 0, h: 0 }); }
@@ -2365,9 +2692,9 @@ function nextFavour(id) {
 function pickWishes() {
   const w = S.wish, today = todayKey();
   if (w.day !== today) { w.day = today; w.done = []; w.ids = ORDER.filter(id => S.fav[id] && id !== 'lumen'); }
-  if (w.ids.length >= 2) return;
+  const most = friendCount() > 8 ? 3 : 2; if (w.ids.length >= most) return;
   const free = ORDER.filter(id => S.friends[id] && !w.ids.includes(id) && !S.fav[id] && (id !== 'lumen' || nightNow > 0.55) && nextFavour(id) >= 0).sort((a, b) => bond(a).n - bond(b).n);
-  if (free.length) { w.ids.push(...free.slice(0, 2 - w.ids.length)); save(); }
+  if (free.length) { w.ids.push(...free.slice(0, most - w.ids.length)); save(); }
 }
 function warm(id, n) {
   const was = levelOf(id); bond(id).p += n; const now = levelOf(id);
@@ -2709,9 +3036,10 @@ function nearestAction() {
   let best = null, bd = 1e9;
   for (const p of PATCHES) { if (S.restored[p.id] || p.spreadAnim) continue; const d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z); if (d < p.r + 0.6 && d < bd) { bd = d; best = { type: 'tend', p, label: 'Tend', icon: 'tend' }; } }
   for (const id of ORDER) {
-    const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5) continue;
+    const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5 || c.hid) continue;
     const d = c.pos.distanceTo(D.pos.clone().setY(D.pos.y + 1.0));
-    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
+    const rank = d - 0.5 + (c.tag || 0); // someone tagging along gives way to whoever you walked up to
+    if (d < c.h.helloR && rank < bd) { bd = rank; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
   }
   for (const id of finds()) { const p = spotFor(id), d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z) - 0.6; if (d < 1.5 && d < bd) { bd = d; best = { type: 'pick', id, label: 'Pick up', icon: 'pick' }; } }
   if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) best = { type: 'read', label: 'Read', icon: 'read' }; }
@@ -2801,10 +3129,11 @@ function creatureTick(c, dt, t) {
     tmpW.set(nx - c.pos.x, 0, nz - c.pos.z); if (tmpW.lengthSq() > 1e-6) c.yaw = dampAng(c.yaw, Math.atan2(tmpW.x, tmpW.z), 5, dt);
     c.pos.set(nx, ny, nz); moving = 1;
     if (Math.random() < 0.3) glow.emit(c.pos.x, c.pos.y + 0.3, c.pos.z, 0, 0.2, 0, C('#fff2c4').multiplyScalar(1.3), 0.1, 1.0);
-    if (a.t >= 1) { c.arrive = null; c.target.copy(c.pos); sfx('home'); toast(LINES[id].name + ' came home.'); }
+    if (a.t >= 1) { c.arrive = null; c.target.copy(c.pos); sfx('home'); if (h.need) toast('Someone new has turned up ' + h.where + '.', 4.5); else toast(LINES[id].name + ' came home.'); }
   } else {
     c.timer -= dt;
-    if (id === 'shelby' || id === 'frill') {
+    if (NEW_TICK[id]) moving = NEW_TICK[id](c, dt, t, dd); // in 12b-newcomers.js
+    else if (id === 'shelby' || id === 'frill') {
       if (c.timer <= 0) { wanderTarget(c, h.r); c.timer = id === 'frill' ? 7 + Math.random() * 6 : 2.5 + Math.random() * 3.5; }
       const sp = id === 'frill' ? 0.12 : (c.timer > 1 ? 0.55 : 0);
       const d = steer(c, c.target, sp, dt, 3); c.pos.y = groundH(c.pos.x, c.pos.z) + 0.02; moving = d > 0.1 && sp > 0 ? 1 : 0;
@@ -2856,6 +3185,152 @@ function creatureTick(c, dt, t) {
   if (id === 'lumen') r.rotation.set(Math.sin(t * 0.6) * 0.1, c.yaw, Math.cos(t * 0.5) * 0.1);
   c.model.anim(t, { moving, happy: Math.min(1, c.happy), puffed: c.puffed, night: nightNow, vis: c.vis });
 }
+
+// ---------------------------------------------------------------- how the newcomers turn up, move and play
+Object.assign(VOICES, {
+  noodle: { type: 'triangle', base: 72, span: 7, len: 0.09, gap: 0.11, glide: 9, cut: 2600, vol: 0.085 },
+  tumble: { type: 'square', base: 67, span: 9, len: 0.08, gap: 0.1, glide: -6, wob: 0.8, rate: 7, cut: 1300, vol: 0.06 },
+  bobbin: { type: 'triangle', base: 65, span: 7, len: 0.14, gap: 0.13, glide: 6, wob: 0.6, rate: 22, cut: 1900, vol: 0.11 },
+  nell: { type: 'sine', base: 60, span: 7, len: 0.24, gap: 0.24, glide: -4, cut: 2200, vol: 0.13, third: 7 },
+  marigold: { type: 'triangle', base: 48, span: 5, len: 0.42, gap: 0.36, glide: 3, wob: 0.3, rate: 4, cut: 800, vol: 0.19 },
+  ember: { type: 'sine', base: 76, span: 5, len: 0.12, gap: 0.17, glide: 2, wob: 0.7, rate: 13, cut: 3500, vol: 0.08 },
+});
+const cousins = buildCousins(HOMES.noodle.x, HOMES.noodle.z);
+Object.assign(shelf.items, buildShelf(NEWCOMERS, [3.4, 7.2], 0.35).items);
+
+// They arrive one at a time, and the next sets out only once you've met the last. No waiting for tomorrow, no crowd at the door.
+let newT = 9;
+function newcomersTick(dt, t) {
+  const n = creatures.noodle; cousins.g.visible = n.present && !n.arrive; if (cousins.g.visible) cousinsTick(dt, t);
+  n.model.st.swim = n.arrive ? damp(n.model.st.swim, smooth(1, 0.75, n.arrive.t), 6, dt) : damp(n.model.st.swim, 0, 4, dt); if (n.arrive) n.model.st.up = 1;
+  if (creatures.tumble.arrive) creatures.tumble.model.st.ang -= dt * 5; // cartwheels all the way down
+  if (G.mode !== 'play' || D.mode !== 'walk' || anyOpen()) return;
+  const id = NEWCOMERS.find(k => !S.came[k]);
+  if (!id || Object.keys(S.restored).length < HOMES[id].need || ORDER.some(k => creatures[k].arrive) || PATCHES.some(p => p.spreadAnim) || NEWCOMERS.some(k => S.came[k] && !S.friends[k])) { newT = Math.max(newT, watch.on ? 1.5 : 6); return; }
+  newT -= dt; if (newT > 0) return;
+  newT = watch.on ? 2 : 18; S.came[id] = true; save();
+  const c = creatures[id], h = c.h, k = 26 / Math.max(1, Math.hypot(h.x, h.z)), y = groundH(h.x, h.z);
+  const from = new V3(h.x * (1 + k), y + 7, h.z * (1 + k)), to = new V3(h.x, y + (h.y || 0), h.z);
+  c.present = true; c.vis = 1; c.pos.copy(from); c.timer = 0; c.arrive = { t: 0, from, to, mid: from.clone().lerp(to, 0.5).add(new V3(h.z * k * 0.2, 3, -h.x * k * 0.2)) };
+}
+
+// like steer, but leaves the turning to whoever is swimming
+function drift(c, x, y, z, speed, dt, k = 1.6) {
+  tmpV.set(x, y, z).sub(c.pos); const d = tmpV.length(); tmpV.multiplyScalar(d > 0.001 ? Math.min(speed, d * 1.2) / d : 0);
+  c.vel.lerp(tmpV, 1 - Math.exp(-k * dt)); c.pos.addScaledVector(c.vel, dt); return d;
+}
+const heading = c => Math.atan2(c.vel.x, c.vel.z);
+const toDiver = c => Math.atan2(D.pos.x - c.pos.x, D.pos.z - c.pos.z);
+const flat = c => Math.hypot(c.vel.x, c.vel.z);
+const onSand = (c, y = 0) => { resolveCollisions(c.pos); c.pos.y = groundH(c.pos.x, c.pos.z) + y; };
+// keeps the bigger or stiller ones from standing inside the diver
+function giveRoom(c, r, dt) { const x = c.pos.x - D.pos.x, z = c.pos.z - D.pos.z, d = Math.hypot(x, z); if (d < r && d > 0.01) { const k = Math.min(r - d, dt * 2.4) / d; c.pos.x += x * k; c.pos.z += z * k; } }
+
+const cousinO = new THREE.Object3D();
+function cousinsTick(dt, t) {
+  const jump = D.ground ? 0 : 1;
+  cousins.spots.forEach(([x, z], i) => {
+    const d = Math.hypot(D.pos.x - x, D.pos.z - z), want = d < 1.1 ? 0 : jump && d < 7 ? 1.08 : creatures.noodle.hid ? 0.12 : S.friends.noodle || d > 6 ? 0.72 + 0.16 * Math.sin(t * 0.5 + i * 2) : 0.25;
+    cousins.up[i] = damp(cousins.up[i], want, want > cousins.up[i] ? 3 + i : 9, dt);
+    const s = 0.62 + i * 0.07; cousinO.position.set(x, groundH(x, z) - (1 - cousins.up[i]) * EEL_H * s, z); cousinO.rotation.y = d < 8 ? Math.atan2(D.pos.x - x, D.pos.z - z) : i * 1.9 + Math.sin(t * 0.2 + i); cousinO.scale.setScalar(s); cousinO.updateMatrix(); cousins.mesh.setMatrixAt(i, cousinO.matrix);
+  });
+  cousins.mesh.instanceMatrix.needsUpdate = true;
+}
+
+// Each returns how much it is moving, from 0 to 1.
+const NEW_TICK = {
+  // ducks when you walk up, and pops out to see who is hopping
+  noodle(c, dt, t, dd) {
+    const h = c.h, st = c.model.st, pal = S.friends.noodle;
+    c.pos.set(h.x, groundH(h.x, h.z), h.z); c.peek = Math.max(0, (c.peek || 0) - dt);
+    if (!D.ground && dd < 6 && D.mode === 'walk') { if (!pal && c.hid) sfx('bubble'); c.peek = 9; }
+    const duck = dd < 0.75 || (!pal && dd < 5.5 && !c.peek);
+    if (duck && !c.hid && dd < 5.5) { for (let i = 0; i < 5; i++) puffs.emit(c.pos.x, c.pos.y + 0.08, c.pos.z, (Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8, C('#efe1c1'), 0.25, 0.9, 3); c.wonder = 0; }
+    st.up = damp(st.up, duck ? 0.2 : 1, duck ? 10 : 5, dt); c.hid = st.up < 0.6;
+    if (c.hid && !pal) { c.wonder = (c.wonder || 0) + dt; if (c.wonder > 3.5 && !c.told1) { c.told1 = true; if (!watch.on) toast('Someone ducked into the sand. Maybe they’d like a hop?', 4.5); } if (watch.on && D.still > 0.8 && dd < 4) hop(); }
+    c.yaw = dampAng(c.yaw, dd < 9 ? toDiver(c) : Math.sin(t * 0.23) * 2.4, 3, dt); return 0;
+  },
+  // cartwheel, dizzy, sit, and round again
+  tumble(c, dt, t, dd) {
+    const st = c.model.st, R = 0.5;
+    if (c.act === undefined) c.act = 'sit';
+    if (c.timer <= 0) {
+      if (c.act === 'roll') { c.act = 'dizzy'; c.timer = 3.4; }
+      else if (c.act === 'dizzy') { c.act = 'sit'; c.timer = 1.6 + Math.random() * 3; }
+      else if (dd < 2.6) c.timer = 1.5; // stay and talk
+      else {
+        c.act = 'roll'; const near = S.friends.tumble && dd < 8;
+        if (near) { const a = Math.atan2(c.pos.x - D.pos.x, c.pos.z - D.pos.z) + (Math.random() - 0.5); c.target.set(D.pos.x + Math.sin(a) * 1.5, 0, D.pos.z + Math.cos(a) * 1.5); } else wanderTarget(c, c.h.r);
+        c.timer = clamp(Math.hypot(c.target.x - c.pos.x, c.target.z - c.pos.z) / 1.5 + 0.5, 1.2, 5);
+      }
+    }
+    const roll = c.act === 'roll';
+    drift(c, roll ? c.target.x : c.pos.x, c.pos.y, roll ? c.target.z : c.pos.z, 1.7, dt, 5); onSand(c, 0.02);
+    const sp = flat(c); st.roll = damp(st.roll, roll ? 1 : 0, 5, dt); st.dizzy = damp(st.dizzy, c.act === 'dizzy' ? 1 : 0, 3, dt);
+    if (roll) { st.ang -= sp * dt / R; if (sp > 0.2) c.yaw = dampAng(c.yaw, heading(c) - PI / 2, 9, dt); if (Math.random() < dt * 8) puffs.emit(c.pos.x, c.pos.y + 0.05, c.pos.z, 0, 0.25, 0, C('#efe1c1'), 0.22, 0.8, 3); }
+    else { st.ang = damp(st.ang, Math.round(st.ang / TAU) * TAU, 4, dt); c.yaw = dampAng(c.yaw, dd < 9 ? toDiver(c) : c.yaw, 3, dt); }
+    if (st.dizzy > 0.5 && Math.random() < dt * 7) { const a = t * 5; glow.emit(c.pos.x + Math.cos(a) * 0.42, c.pos.y + 1.2, c.pos.z + Math.sin(a) * 0.42, 0, 0.05, 0, C('#ffe27a').multiplyScalar(1.6), 0.13, 0.7); }
+    giveRoom(c, 0.9, dt); return sp > 0.2 ? 1 : 0;
+  },
+  // creeps up while your back is turned and freezes the moment you look
+  bobbin(c, dt, t, dd) {
+    const h = c.h, st = c.model.st, pal = S.friends.bobbin;
+    if (c.timer <= 0) { c.timer = 9 + Math.random() * 9; c.game = !pal || !c.game; wanderTarget(c, h.r, h.y); }
+    const out = Math.hypot(D.pos.x - h.x, D.pos.z - h.z) > 14, play = !out && dd < 12 && c.game;
+    const looking = Math.abs(angDiff(D.yaw, Math.atan2(c.pos.x - D.pos.x, c.pos.z - D.pos.z))) < 1.0, frozen = play && looking && dd < 9 && !(c.happy > 0) && !(say.t > 0 && say.who === c);
+    if (frozen && !c.froze && dd < 5) sfx('bubble');
+    c.froze = frozen; c.tag = pal && play ? 2 : 0; st.hide = damp(st.hide, frozen ? 1 : 0, 9, dt);
+    let d = 0;
+    if (frozen) { c.vel.multiplyScalar(Math.exp(-7 * dt)); c.pos.addScaledVector(c.vel, dt); }
+    else if (play) { const x = D.pos.x - Math.sin(D.yaw) * 1.9, z = D.pos.z - Math.cos(D.yaw) * 1.9; if (dd > 1.7) d = drift(c, x, groundH(x, z) + h.y, z, D.speed > 1 ? 2.6 : 1.5, dt, 2); else c.vel.multiplyScalar(Math.exp(-4 * dt)); }
+    else { d = drift(c, c.target.x, c.target.y, c.target.z, 1.1, dt, 1.2); if (d < 0.6) wanderTarget(c, h.r, h.y + Math.random() * 0.8); }
+    const sp = flat(c); c.yaw = dampAng(c.yaw, sp > 0.35 ? heading(c) : dd < 6 ? toDiver(c) : c.yaw, 4, dt);
+    // a barrel roll now and then, just for the joy of it
+    c.spin = c.spin > 0 ? c.spin - dt : !play && Math.random() < dt * 0.12 ? 1.3 : 0; st.roll = c.spin > 0 ? smooth(1.3, 0, c.spin) * TAU : 0;
+    const gy = groundH(c.pos.x, c.pos.z) + 0.5; if (c.pos.y < gy) c.pos.y = gy;
+    giveRoom(c, 1.2, dt); return clamp(sp, 0, 1);
+  },
+  // goes everywhere backwards, and finds things by bumping into them
+  nell(c, dt, t, dd) {
+    const h = c.h, st = c.model.st; c.cool = Math.max(0, (c.cool || 0) - dt); c.stay = Math.max(0, (c.stay || 0) - dt); st.bump = damp(st.bump, 0, 2.5, dt);
+    if (c.stay > 0) { c.vel.multiplyScalar(Math.exp(-1.6 * dt)); c.pos.addScaledVector(c.vel, dt); c.yaw = dampAng(c.yaw, toDiver(c), 3, dt); giveRoom(c, 1.3, dt); return 0; }
+    const come = D.still > 0.8 && dd < 8 && c.cool <= 0;
+    if (come) c.target.set(D.pos.x, D.pos.y + 0.8, D.pos.z); else if (c.timer <= 0) { wanderTarget(c, h.r, h.y + Math.random() * 0.7); c.timer = 6 + Math.random() * 5; }
+    drift(c, c.target.x, c.target.y, c.target.z, come ? 0.95 : 0.6, dt, 1.1);
+    if (flat(c) > 0.1) c.yaw = dampAng(c.yaw, heading(c) + PI, 2.5, dt);
+    if (dd < 1.05 && c.cool <= 0) { // bump
+      st.bump = 1; c.stay = 7; c.cool = 20; c.vel.set(c.pos.x - D.pos.x, 0.3, c.pos.z - D.pos.z).normalize().multiplyScalar(1.3); sfx('hop'); sfx('bubble');
+      for (let i = 0; i < 7; i++) bubbles.emit(c.pos.x, c.pos.y + 0.5, c.pos.z, (Math.random() - 0.5) * 0.8, 0.5, (Math.random() - 0.5) * 0.8, WHITE, 0.12, 2.5, 1);
+    } else if (dd < 1.05) giveRoom(c, 1.05, dt);
+    return 1;
+  },
+  // grazes a little, naps a lot, and will come over for a lean if you stand about
+  marigold(c, dt, t, dd) {
+    const h = c.h, st = c.model.st, lean = S.friends.marigold && D.still > 1.5 && dd < 7 && dd > 2.4;
+    if (c.nap === undefined) c.nap = true;
+    if (lean) { const a = Math.atan2(c.pos.x - D.pos.x, c.pos.z - D.pos.z); c.nap = false; c.target.set(D.pos.x + Math.sin(a) * 1.9, 0, D.pos.z + Math.cos(a) * 1.9); c.timer = 1; }
+    else if (c.timer <= 0) { c.nap = !c.nap; c.timer = c.nap ? 16 + Math.random() * 10 : 9 + Math.random() * 4; if (!c.nap) wanderTarget(c, h.r); }
+    drift(c, c.nap ? c.pos.x : c.target.x, c.pos.y, c.nap ? c.pos.z : c.target.z, 0.65, dt, 1.2); onSand(c);
+    const sp = flat(c); st.nap = damp(st.nap, c.nap || sp < 0.08 ? 1 : 0, 1.4, dt);
+    if (sp > 0.12) c.yaw = dampAng(c.yaw, heading(c), 1.6, dt); else if (c.happy > 0) c.yaw = dampAng(c.yaw, toDiver(c), 2, dt);
+    const nx = c.pos.x + Math.sin(c.yaw) * 1.6, nz = c.pos.z + Math.cos(c.yaw) * 1.6;
+    if (st.nap > 0.7 && c.happy <= 0) { if (Math.sin(t * 1.25) > 0.2 && Math.random() < dt * 5) bubbles.emit(nx, c.pos.y + 0.55, nz, 0, 0.45, 0, WHITE, 0.12 + Math.random() * 0.12, 5, 1); }
+    else if (sp > 0.12 && Math.random() < dt * 5) puffs.emit(nx, groundH(nx, nz) + 0.08, nz, (Math.random() - 0.5) * 0.4, 0.25, (Math.random() - 0.5) * 0.4, C(Math.random() < 0.4 ? '#b7d97a' : '#efe1c1'), 0.28, 1, 3);
+    giveRoom(c, 1.5, dt); return clamp(sp * 2, 0, 1);
+  },
+  // sleepy by day; after dark they stick close to your lamp
+  ember(c, dt, t, dd) {
+    const h = c.h, st = c.model.st, dark = nightNow > 0.5, by = dark && dd < 14 && Math.hypot(D.pos.x - h.x, D.pos.z - h.z) < 26;
+    c.tag = by && S.friends.ember ? 2 : 0;
+    st.sleepy = damp(st.sleepy, dark ? 0 : 1, 1, dt); st.shiver = damp(st.shiver, dark && !by ? 1 : 0, 2, dt);
+    if (by) { const a = D.yaw + 0.95; c.target.set(D.pos.x + Math.sin(a) * 1.35, D.pos.y + 1.15, D.pos.z + Math.cos(a) * 1.35); }
+    else if (c.timer <= 0) { wanderTarget(c, dark ? 0.6 : h.r, h.y); c.timer = 4 + Math.random() * 5; }
+    drift(c, c.target.x, c.target.y, c.target.z, by ? 2.9 : 0.4, dt, by ? 2.2 : 1);
+    const sp = flat(c); c.yaw = dampAng(c.yaw, sp > 0.5 ? heading(c) : dd < 5 ? toDiver(c) : sp > 0.08 ? heading(c) : c.yaw, 3.5, dt);
+    const gy = groundH(c.pos.x, c.pos.z) + 0.6; if (c.pos.y < gy) c.pos.y = gy;
+    giveRoom(c, 1, dt); return clamp(sp, 0, 1);
+  },
+};
 
 // ---------------------------------------------------------------- the diver controller
 const fwd = new V3(), right = new V3(), mv = new V3();
@@ -2922,7 +3397,7 @@ const timers = [];
 function setTimeoutGame(delay, fn) { timers.push({ t: G.t + delay, fn }); }
 
 // ---------------------------------------------------------------- watch me play (the game plays itself)
-const watch = { on: false, goal: null, wait: 0, hour: 9.5, stuck: 0, lastD: 0, lastChat: 0, wanderI: 0 };
+const watch = { on: false, goal: null, wait: 0, hour: 9.5, stuck: 0, lastD: 0, lastChat: 0, wanderI: 0, pathT: 0, step: null };
 const SCENIC = [[0, -4], [14, 12], [-14, -3], [8, -14], [-4, 10], [20, -3], [-20, -10]];
 function startWatch() {
   mainState = S === mainState ? mainState : mainState; S = fresh(); S.bottle = ''; watch.on = true; watch.goal = null; watch.wait = 2.5; watch.hour = 9.5; watch.stroll = 0;
@@ -2954,6 +3429,23 @@ function nextGoal() {
   if (friends.length && G.t - watch.lastChat > 14 && Math.random() < 0.6) { const c = creatures[friends[Math.floor(Math.random() * friends.length)]]; watch.lastChat = G.t; return { kind: 'hello', c, pos: () => c.pos, r: c.h.helloR * 0.55 }; }
   const s = SCENIC[watch.wanderI++ % SCENIC.length]; return { kind: 'wander', pos: () => new V3(s[0], 0, s[1]), r: 1.2, after: 3 };
 }
+// finding a way round the rocks: flood the reef outwards from the goal, then walk downhill
+const WAY = { n: 92, s: 0.75, solid: null };
+const cellAt = v => clamp(Math.round(v / WAY.s) + WAY.n / 2, 1, WAY.n - 2), cellPos = i => (i - WAY.n / 2) * WAY.s;
+function clearWay(to, far) { // is the straight line to the goal open?
+  const x = to.x - D.pos.x, z = to.z - D.pos.z, l = Math.hypot(x, z) || 1;
+  return !colliders.some(o => { const ox = o.x - D.pos.x, oz = o.z - D.pos.z, a = clamp((ox * x + oz * z) / l, 0, far); return Math.hypot(ox - x / l * a, oz - z / l * a) < o.r + 0.45 && a > 0; });
+}
+function wayRound(to, r) {
+  const { n } = WAY;
+  if (!WAY.solid || WAY.count !== colliders.length) { WAY.count = colliders.length; WAY.solid = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { const x = cellPos(i % n), z = cellPos(Math.floor(i / n)); WAY.solid[i] = Math.hypot(x, z) > WORLD_R || colliders.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.4) ? 1 : 0; } }
+  const dist = new Int16Array(n * n).fill(-1), q = [], near = [1, -1, n, -n, n + 1, n - 1, 1 - n, -n - 1];
+  for (let i = 0; i < n * n; i++) if (!WAY.solid[i] && Math.hypot(cellPos(i % n) - to.x, cellPos(Math.floor(i / n)) - to.z) < r) { dist[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) for (const k of near) { const i = q[h] + k; if (i >= 0 && i < n * n && !WAY.solid[i] && dist[i] < 0) { dist[i] = dist[q[h]] + 1; q.push(i); } }
+  let at = cellAt(D.pos.z) * n + cellAt(D.pos.x);
+  for (let step = 0; step < 2; step++) { let best = dist[at] < 0 ? 1e9 : dist[at], to2 = at; for (const k of near) if (dist[at + k] >= 0 && dist[at + k] < best) { best = dist[at + k]; to2 = at + k; } at = to2; }
+  return dist[at] < 0 ? null : [cellPos(at % n), cellPos(Math.floor(at / n))];
+}
 function aiTick(dt) {
   input.ai.set(0, 0);
   const restored = Object.keys(S.restored).length;
@@ -2966,6 +3458,10 @@ function aiTick(dt) {
   if (g.kind === 'hello' && (!g.c.present || g.c.vis < 0.4)) { watch.goal = null; return; }
   if (d > g.r) {
     tmpW.normalize(); const k = g.slow && d < 7 ? 0.45 : 1;
+    if (!clearWay(gp, Math.max(0, d - g.r))) { // a rock in the way: follow a path round it
+      if (watch.pathT <= 0) { watch.pathT = 0.4; watch.step = wayRound(gp, g.r); } watch.pathT -= dt;
+      if (watch.step) tmpW.set(watch.step[0] - D.pos.x, 0, watch.step[1] - D.pos.z).normalize();
+    } else watch.pathT = 0;
     // turn world direction into stick input relative to the camera
     fwd.set(-Math.sin(G.camYaw), 0, -Math.cos(G.camYaw)); right.set(-fwd.z, 0, fwd.x);
     input.ai.set(tmpW.dot(right) * k, tmpW.dot(fwd) * k);
@@ -3038,6 +3534,7 @@ function worldTick(dt, t) {
     if (p.spreadAnim && D.tendPatch === p) tendTick(dt);
   }
   for (const id of ORDER) creatureTick(creatures[id], dt, t);
+  newcomersTick(dt, t);
   friendshipTick(dt, t);
   // the little cousin jellies at night, round the lantern hollow
   const lp = PATCHES.find(p => p.id === 'lantern'), jv = smooth(0.5, 0.8, nightNow) * (S.restored.lantern ? 1 : 0);

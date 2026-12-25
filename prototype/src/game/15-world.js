@@ -52,6 +52,7 @@ function worldTick(dt, t) {
     if (p.spreadAnim && D.tendPatch === p) tendTick(dt);
   }
   for (const id of ORDER) creatureTick(creatures[id], dt, t);
+  newcomersTick(dt, t);
   friendshipTick(dt, t);
   // the little cousin jellies at night, round the lantern hollow
   const lp = PATCHES.find(p => p.id === 'lantern'), jv = smooth(0.5, 0.8, nightNow) * (S.restored.lantern ? 1 : 0);

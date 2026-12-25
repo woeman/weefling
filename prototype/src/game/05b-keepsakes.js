@@ -57,20 +57,21 @@ function buildTreasure(kind) {
     mk(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshStandardMaterial({ color: '#c9fff4', emissive: '#7ff5e2', emissiveIntensity: 1.3 }), 0, 0.13, 0, g, false);
     const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#8ff5e4', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.5 })); h.scale.setScalar(0.75); h.position.y = 0.14; g.add(h);
   }
+  else if (NEW_TREASURES[kind]) NEW_TREASURES[kind](g);
   return g;
 }
 
-// a driftwood shelf by the front path, with a place for every friend's keepsake
-function buildShelf() {
+// driftwood shelves either side of the front path, eight places to a shelf, so every friend's keepsake has a home
+function buildShelf(ids = ORDER.slice(0, 8), at = [-2.9, 7.6], turn = -0.35) {
   const g = new THREE.Group(), R = rng(31), wood = std('#b99772', { r: 0.9 }), dark = std('#8d6d50', { r: 0.95 });
-  g.position.copy(new V3(-2.9, 0, 7.6).applyEuler(home.g.rotation)).add(home.g.position); g.position.y = groundH(g.position.x, g.position.z);
-  g.rotation.y = home.g.rotation.y + PI - 0.35;
+  g.position.copy(new V3(at[0], 0, at[1]).applyEuler(home.g.rotation)).add(home.g.position); g.position.y = groundH(g.position.x, g.position.z);
+  g.rotation.y = home.g.rotation.y + PI + turn;
   for (const s of [-1, 1]) mk(tubeVar([new V3(s * 1.12, -0.3, 0), new V3(s * (1.12 + R() * 0.08), 0.7, -0.05), new V3(s * 1.08, 1.75, -0.12)], k => 0.1 - k * 0.035, 9), dark, 0, 0, 0, g);
   const plank = (y, z) => { const b = new THREE.CapsuleGeometry(0.2, 2.3, 6, 14); b.rotateZ(PI / 2); b.scale(1, 0.26, 1.05); mk(b, wood, 0, y, z, g).receiveShadow = true; };
   plank(0.5, 0.06); plank(1.15, -0.02);
   mk(new THREE.SphereGeometry(0.09, 12, 8), std('#ff9ea8', { r: 0.6 }), -1.08, 1.78, -0.1, g); mk(new THREE.SphereGeometry(0.06, 12, 8), std('#ffd166', { r: 0.6 }), 1.09, 1.77, -0.1, g);
   const items = {};
-  ORDER.forEach((id, i) => { const t = buildTreasure(BONDS[id].gift.kind), top = i < 4; t.position.set(((i % 4) - 1.5) * 0.56, top ? 1.2 : 0.55, top ? 0 : 0.08); t.scale.setScalar(1.12); t.visible = false; g.add(t); items[id] = t; });
+  ids.forEach((id, i) => { const t = buildTreasure(BONDS[id].gift.kind), top = i < 4; t.position.set(((i % 4) - 1.5) * 0.56, top ? 1.2 : 0.55, top ? 0 : 0.08); t.scale.setScalar(1.12); t.visible = false; g.add(t); items[id] = t; });
   scene.add(g); colliders.push({ x: g.position.x, z: g.position.z, r: 0.85 });
   return { g, items };
 }

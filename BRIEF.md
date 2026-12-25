@@ -61,6 +61,17 @@ Prototype creatures (all original characters):
 | Frill | Nudibranch (sea slug) | Pebble garden | Tiny and fabulous, easy to miss |
 | Lumen | Moon jelly | Lantern hollow | Night only |
 
+Newcomers. One turns up for each patch in bloom, and the next only sets out once you have met the last:
+
+| Name | Creature | Where | Quirk |
+|---|---|---|---|
+| Noodle | Garden eel | Middle of the reef, with four cousins | Ducks into the sand when you walk up, pops out if you hop |
+| Tumble | Sea star | Past the pebble garden | Only travels by cartwheel, then needs a moment |
+| Bobbin | Seal pup | Eastern sand | Creeps up behind you, freezes with flippers over eyes when you turn round |
+| Nell | Nautilus | Beyond the near kelp | Swims backwards and meets people by bumping into them |
+| Marigold | Dugong | Past the blue deep | Naps and grazes. Stand about and they come over for a lie-down beside you |
+| Ember | Bobtail squid | Behind your home | Sleepy by day. Scared of the dark, so sticks close to your lamp at night |
+
 **Home:** an old copper diving bell turned into a cosy cottage with glowing porthole windows, a lantern by the door and a clam-shell letterbox.
 
 ## 6. What we avoid (common life-sim gripes)

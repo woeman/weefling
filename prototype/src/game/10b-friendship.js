@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- friendships that grow
 // S.bond[id]: p points, day last chatted, lv level already celebrated, n next favour, h closer lines heard
 // S.fav[id]:  a favour under way: i which one, got true once it is ready to hand back
-// S.wish:     who is hoping for a favour today (two a day)
+// S.wish:     who is hoping for a favour today (two a day, or three once you know more than eight friends)
 // Nothing here ever goes down. Time away costs nothing, and a favour waits as long as it needs to.
 const favDef = id => BONDS[id].favours[S.fav[id].i];
 function bond(id) { return S.bond[id] || (S.bond[id] = { p: 0, day: '', lv: 0, n: 0, h: 0 }); }
@@ -18,9 +18,9 @@ function nextFavour(id) {
 function pickWishes() {
   const w = S.wish, today = todayKey();
   if (w.day !== today) { w.day = today; w.done = []; w.ids = ORDER.filter(id => S.fav[id] && id !== 'lumen'); }
-  if (w.ids.length >= 2) return;
+  const most = friendCount() > 8 ? 3 : 2; if (w.ids.length >= most) return;
   const free = ORDER.filter(id => S.friends[id] && !w.ids.includes(id) && !S.fav[id] && (id !== 'lumen' || nightNow > 0.55) && nextFavour(id) >= 0).sort((a, b) => bond(a).n - bond(b).n);
-  if (free.length) { w.ids.push(...free.slice(0, 2 - w.ids.length)); save(); }
+  if (free.length) { w.ids.push(...free.slice(0, most - w.ids.length)); save(); }
 }
 function warm(id, n) {
   const was = levelOf(id); bond(id).p += n; const now = levelOf(id);

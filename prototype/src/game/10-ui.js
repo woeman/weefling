@@ -46,7 +46,7 @@ function placeDiverAtHome() {
 function applyState() {
   backToReef();
   for (const [i, p] of PATCHES.entries()) { const on = !!S.restored[p.id]; p.u.uSpread.value = on ? p.r + 3 : 0; SEA.uRest.value[i] = on ? 70 : 0; p.orb.visible = !on; p.spreadAnim = null; }
-  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
+  for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch] || S.came[id]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
   school.active = 18 + Object.keys(S.restored).length * 15;
   bottle.g.visible = S.bottle !== todayKey();
   if (bottle.g.visible) { const a = (new Date().getDate() * 2.3) % TAU; bottle.g.position.set(HOME.x + Math.cos(a) * 6 - 3, 0, HOME.z - 5 + Math.sin(a) * 2); bottle.g.position.y = groundH(bottle.g.position.x, bottle.g.position.z) + 0.12; }

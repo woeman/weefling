@@ -4,9 +4,10 @@ function nearestAction() {
   let best = null, bd = 1e9;
   for (const p of PATCHES) { if (S.restored[p.id] || p.spreadAnim) continue; const d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z); if (d < p.r + 0.6 && d < bd) { bd = d; best = { type: 'tend', p, label: 'Tend', icon: 'tend' }; } }
   for (const id of ORDER) {
-    const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5) continue;
+    const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5 || c.hid) continue;
     const d = c.pos.distanceTo(D.pos.clone().setY(D.pos.y + 1.0));
-    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
+    const rank = d - 0.5 + (c.tag || 0); // someone tagging along gives way to whoever you walked up to
+    if (d < c.h.helloR && rank < bd) { bd = rank; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
   }
   for (const id of finds()) { const p = spotFor(id), d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z) - 0.6; if (d < 1.5 && d < bd) { bd = d; best = { type: 'pick', id, label: 'Pick up', icon: 'pick' }; } }
   if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) best = { type: 'read', label: 'Read', icon: 'read' }; }
