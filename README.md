@@ -8,7 +8,7 @@ The full design brief is in [BRIEF.md](BRIEF.md).
 
 ## Status
 
-First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored.
+First playable prototype, December 2026. One small reef, fourteen creatures to befriend (six of them turn up one at a time as the reef blooms), six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored.
 
 ## How to play the prototype
 
@@ -42,7 +42,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
-| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
+| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `newcomers.mjs` checks that the six newcomers turn up and behave, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo

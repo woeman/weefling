@@ -8,10 +8,10 @@ step(1);
 // 1. watch me play from the title: should restore everything and befriend everyone
 W.dive(true);
 let t = 0; const log = []; let lastR = -1, lastF = -1;
-while (t < 900 && (restored() < 6 || friends() < 8)) { step(1); t++; if (restored() !== lastR || friends() !== lastF) { lastR = restored(); lastF = friends(); log.push(`t=${t}s restored=${lastR} friends=${lastF} hour=${W.watch.hour.toFixed(1)} goal=${W.watch.goal?.kind}`); } }
+while (t < 1500 && (restored() < 6 || friends() < W.ORDER.length)) { step(1); t++; if (restored() !== lastR || friends() !== lastF) { lastR = restored(); lastF = friends(); log.push(`t=${t}s restored=${lastR} friends=${lastF} hour=${W.watch.hour.toFixed(1)} goal=${W.watch.goal?.kind}`); } }
 console.log(log.join('\n'));
 console.log('WATCH result', { t, restored: restored(), friends: friends(), saved: JSON.stringify(globalThis.__store) });
-if (restored() < 6 || friends() < 8) { const g = W.watch.goal; console.log('STUCK goal', g && g.kind, g && (g.c?.id || g.p?.id), 'diver', W.D.pos, 'mode', W.D.mode); for (const id in W.creatures) { const c = W.creatures[id]; console.log(id, c.present, c.vis.toFixed(2), c.pos.toArray().map(v=>v.toFixed(1)).join(','), 'dist', Math.hypot(c.pos.x-W.D.pos.x,c.pos.z-W.D.pos.z).toFixed(1)); } }
+if (restored() < 6 || friends() < W.ORDER.length) { const g = W.watch.goal; console.log('STUCK goal', g && g.kind, g && (g.c?.id || g.p?.id), 'diver', W.D.pos, 'mode', W.D.mode); for (const id in W.creatures) { const c = W.creatures[id]; console.log(id, c.present, c.vis.toFixed(2), c.pos.toArray().map(v=>v.toFixed(1)).join(','), 'dist', Math.hypot(c.pos.x-W.D.pos.x,c.pos.z-W.D.pos.z).toFixed(1)); } }
 step(20);
 W.stopWatch();
 console.log('after stop: own reef restored', restored(), 'friends', friends());

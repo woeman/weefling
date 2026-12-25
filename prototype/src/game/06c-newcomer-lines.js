@@ -1,0 +1,110 @@
+// ---------------------------------------------------------------- the newcomers' lines, favours, stories and keepsakes
+// They join LINES, BONDS and ORDER, so the journal, favours and hearts treat them like everybody else.
+const NEWCOMERS = ['noodle', 'tumble', 'bobbin', 'nell', 'marigold', 'ember']; // in the order they turn up
+Object.assign(LINES, {
+  noodle: { name: 'Noodle', kind: 'Garden eel', likes: 'A good look round', note: 'Lives in a hole with four cousins next door. Pops up for a hop.', hint: 'Ducks into the sand if you walk up. Try a hop.',
+    first: "You hopped! Nobody ever hops! I'm Noodle. I thought you were a wave with feet.",
+    day: ["I've never been anywhere. But I've looked at a lot of it.", "My hole's just my size. I had it fitted, by digging it.", "The cousins don't say much. They sway. It's mostly agreeing.", "Something floats past, I have it for lunch. I'm basically in a very good restaurant.", "What's it like having two legs? Do they take turns, or is it a race?"],
+    night: ["I sleep standing up with my head in. It's like being a letter in an envelope.", "Night looks very big from down here. I keep one eye out in case it does something."] },
+  tumble: { name: 'Tumble', kind: 'Sea star', likes: 'Going the round way', note: 'Travels only by cartwheel. Needs a moment afterwards.', hint: 'Cartwheels along the sand past the pebble garden.',
+    first: "Whoa. Hang on. Which one of you is real? I'm Tumble! I'll be with you as soon as the reef stops.",
+    day: ["Walking's fine if you like seeing things the same way up.", "I've got five arms and they all want to go first.", "My record's nine in a row. I don't remember the last four.", "The trick with being dizzy is to lean into it. Not that way. There you go.", "I waved at you before. You might have thought I was falling over. It was both."],
+    night: ["I do slow ones at night. You can see the lights go round.", "If you lie on your back you can pretend you're one of the ones in the sky."] },
+  bobbin: { name: 'Bobbin', kind: 'Seal pup', likes: 'Sneaking', note: 'Creeps up behind you. Believes they are invisible.', hint: 'Something keeps following you out east. Turn around!',
+    first: "You can SEE me? But I had my flippers over my eyes! I'm Bobbin. You're really good at this.",
+    day: ["I wasn't following you. I was just going everywhere you went, afterwards.", "Do you want to see my rock impression? You already did! That was it!", "I go up for a breath, then I come straight back so I don't miss anything.", "Your boots go thup thup thup, so I go shh shh shh. It's teamwork.", "I can hold my breath for ages. I can't hold a secret for any."],
+    night: ["It's easier to sneak in the dark. It's harder to know if it worked.", "I'm not tired. I'm just doing long blinks."] },
+  nell: { name: 'Nell', kind: 'Nautilus', likes: 'Finding out where they are', note: 'Swims backwards. Is often surprised, never upset.', hint: 'Drifts about backwards, beyond the near kelp. Mind out.',
+    first: "Oh! Something's behind me. In front of me. Oh, it's a person! Hello, I'm Nell. I never see it coming.",
+    day: ["I can see everywhere I've been. It's a lovely view.", "People say look where you're going. I'd much rather be told.", "I add a room to my shell every month. I don't use the old ones. I just like knowing they're there.", "I set out for the arch this morning. How close am I?", "I've met nearly everyone here by bumping into them. It saves being shy."],
+    night: ["I go up at night and down in the day. Backwards, both ways.", "The dark makes no difference to me. I wasn't looking anyway."] },
+  marigold: { name: 'Marigold', kind: 'Dugong', likes: 'Seagrass and a lie-down', note: 'Naps between snacks, and snacks between naps.', hint: 'Follow the snoring bubbles, out past the blue deep.',
+    first: "Mm? Oh, hello, love. Was I snoring? I'm Marigold. Sit down, there's plenty of sand.",
+    day: ["I've had breakfast. And second breakfast. This is just grass.", "You don't have to be doing anything, you know. You can just be near something.", "They used to mistake us for mermaids. I don't know who was more flattered.", "The flower stays where I put it. We've an understanding.", "I leave a little trail where I've been eating. If you're lost, follow it and there'll be me at the end."],
+    night: ["Shh, now. Even the current's gone soft.", "I'm awake. I'm resting my face."] },
+  ember: { name: 'Ember', kind: 'Bobtail squid', likes: 'Company after dark', note: 'Carries their own light. Would still rather share yours.', hint: 'A small light behind your home. Braver with company.',
+    first: "Is that your light? Can I stand in it? I'm Ember. I've got one too, but it's better with two.",
+    day: ["I like the daytime. You can see what everything is before it gets to you.", "I come from the deep part. It's very nice, only nobody left a light on.", "I practise being brave when it's sunny. It's easier to concentrate.", "Sorry about the yawning. I kept watch all night. Nothing happened. I was very thorough.", "My light's called Doris. She's quite shy in the mornings."],
+    night: ["Is it all right if I walk next to you? I know I don't walk.", "I looked at the dark for a whole minute today. It blinked first."] },
+});
+Object.assign(BONDS, {
+  noodle: {
+    favours: [
+      { t: 'find', kind: 'spoon', at: [-4.5, 9.5], ask: "I had a spoon for tidying my hole. I flung out some sand and I think I flung the spoon. It'll be over towards your place.", hint: 'a little silver spoon, on the sand beside your home', got: 'A little silver spoon, full of sand.', thanks: "My digging spoon! Now I can do the back bedroom. It's also the front bedroom." },
+      { t: 'sit', at: [26, 7.5], ask: "What's the far side like? All the way out east? Could you go and stand there, and then tell me exactly?", hint: 'a quiet moment on the open sand, far to the east', got: 'Wide and golden, with room for nearly everything.', thanks: "Wide and golden. I'm going to think about that with my eyes shut. That's how I travel." },
+      { t: 'tell', to: 'tumble', ask: "Can you ask Tumble what upside down looks like? I only ever go up and down. I've never gone over.", hint: 'a question for Tumble, past the pebble garden', reply: "Upside down? It's the same, but the sand's the sky and everyone's hair is brave. Tell Noodle to try it lying down!", thanks: "The sand's the sky! I tipped my head and I nearly saw it. The cousins had to sit down." },
+    ],
+    gift: { kind: 'periscope', name: 'A small periscope', text: "This is for looking at things without getting out of bed. I don't need it, because I am one. But I thought that if you ever have a day when you'd rather stay in your hole, you could still see who's about. It'll mostly be me." },
+    stories: [
+      { title: 'The view from here', text: "When you live in a hole, people think you must be bored. But I've had the same view all my life and it's never been the same twice.\n\nI saw it when it was all colours. I saw it go pale, one bit at a time, like somebody turning down lamps. The cousins stopped looking. I kept on, in case.\n\nSo I was the first one who saw you land. You fell over. It was the best thing I'd seen in years." },
+      { title: 'All the way out', text: "I did something. Last night, when it was quiet, I came all the way out. My whole self. Even the end, and I'd never met the end.\n\nI swam once round the hole. It took no time at all. Then I went back in and my heart was going like anything.\n\nIt turns out the hole wasn't keeping me in. It was just somewhere to come back to. You've got one of those too. It's got a lantern by the door." },
+    ],
+    chat: [["I saw you coming from ages away. I see everything from ages away.", "The cousins did a special sway for you. Did you notice? It was subtle."], ["I dug the hole a bit wider, so there's room for you to put a hand in.", "I've been practising hops. I go up, and then I just stay there. It's not quite right."], ["Of everything I've looked at, you're the bit I look for."]],
+  },
+  tumble: {
+    favours: [
+      { t: 'find', kind: 'marble', at: [-19, 18.5], ask: "I had a marble and we were having a race. It won. It's still going, for all I know. Try down the far end, past the lanterns?", hint: 'a swirly marble, on the far sand past the lantern hollow', got: 'A swirly marble. It rolls to a stop by your boot.', thanks: "There's the champion! No hard feelings. Well, it's a marble, so quite hard." },
+      { t: 'sit', at: [1.6, -6.2], ask: "I need a landing spot for a big one. There's an open bit right in the middle of the reef. Would you stand there and see how it feels underfoot?", hint: 'a moment on the open sand in the middle of the reef', got: 'Flat, soft and very good for landing on.', thanks: "Flat and soft! That's the dream. I'll put it on the list, under 'places to fall over'." },
+      { t: 'tell', to: 'moss', ask: "Would you ask Mossback how you go in a straight line? For a friend. The friend is me.", hint: 'a question for Mossback, over the turtle shelf', reply: "A straight line? Never swum one in my life. Tell Tumble you just keep going round, only bigger.", thanks: "Going round, only bigger! So I've been doing it right this whole time!" },
+    ],
+    gift: { kind: 'rosette', name: 'First prize', text: "I won this for coming first in a race. I was the only one in it, but I still had to finish. I want you to have it, because you've been putting this whole reef back together and nobody even said ready, set, go." },
+    stories: [
+      { title: 'The first one', text: "The first cartwheel was an accident. I was walking the usual way, very slowly, and a wave got under me.\n\nOver I went. Sand, sky, sand, sky. I thought, well, this is awful. Then about halfway through I thought, hang on.\n\nI've been doing them on purpose ever since. Most of my best things started as falling over." },
+      { title: 'The arm that grew back', text: "Can I show you something? This arm's a bit smaller. I lost the first one ages ago, when the reef was going quiet, and I was so cross about it. I went round in lopsided circles for a month.\n\nThen a tiny one started. You couldn't rush it. It just came, a bit every day, whether I was looking or not.\n\nI thought of that when I saw your corals coming up. Things that are missing aren't always gone. Sometimes they're just small." },
+    ],
+    chat: [["There are three of you today! Oh, no, it's settling. There's one. Good one, too.", "I did a wobbly one and pretended it was a dance. You'd have clapped."], ["I named a cartwheel after you. It's a bit slow and it never falls over.", "When I'm dizzy I look at your helmet. It's the only thing that stays put."], ["Everything goes round and round, and then there's you, right in the middle, holding still."]],
+  },
+  bobbin: {
+    favours: [
+      { t: 'find', kind: 'ball', at: [18, 11.5], ask: "I threw my ball so I could sneak up on it, and then I snuck so well that I lost it! It's a stripy one, over near the kelp by your house!", hint: 'a stripy ball, on the sand by the near kelp', got: 'A stripy ball. It looks like it wants to play.', thanks: "My ball! I'm going to throw it again RIGHT NOW. Don't look where it goes!" },
+      { t: 'sit', at: [22, 20], ask: "Let's play hide and seek! You go right down to the south-east corner and count. I'll hide. No following me following you!", hint: 'a slow count, in the far south-east corner', got: 'Eight, nine, ten. There is a tail sticking out of that kelp.', thanks: "You didn't find me! I followed you the whole way there and hid behind YOU!" },
+      { t: 'tell', to: 'puff', ask: "I snuck up on Puff and they went BIG and I got a fright and then we both hid. Can you say sorry? I can't, I'm hiding!", hint: 'a sorry for Puff, in the sunny shallows', reply: "That was Bobbin? I thought it was a very fast rock! Tell them it's all right. I liked the hiding part.", thanks: "They liked the hiding part? That's MY favourite part! I'm going to go and hide near them!" },
+    ],
+    gift: { kind: 'ball', name: 'The stripy ball', text: "You can have my ball. My actual one! It's a very good ball because it always comes back if you throw it up. If you throw it sideways you have to go and get it, but then you've been on an adventure. Anyway, now you have to come and play, because you've got the ball. That's the rule." },
+    stories: [
+      { title: 'How to be invisible', text: "Do you want to know how it works? You put your flippers over your eyes and then you think, very hard, 'I am sand.'\n\nIt works on nearly everyone. Mossback swam right past me and said, 'What a lovely bit of sand.' Then they gave the sand a pat.\n\nIt doesn't work on you. I've decided I don't mind. It's quite nice when somebody always knows you're there." },
+      { title: 'The time I got lost', text: "I followed a boat once. It was a really good sneak. When I looked up there wasn't any reef, just blue, all the way round.\n\nI put my flippers over my eyes, but it was still blue.\n\nSo I listened. And a long way off there was a sound like thup, thup, thup. I didn't know what it was, but I liked it, so I followed it. That's all I've been doing, you know. I've been following you home." },
+    ],
+    chat: [["I was behind you for AGES. I saw you trip on that rock. I didn't tell anyone.", "Look behind you! No, the other behind! Hee hee!"], ["I taught a glimmerfish to sneak. Now there's always one behind ME.", "If you ever get lost, just stop. I'll bump into you."], ["I used to follow you to see where you were going. Now I just like the bit where I'm with you."]],
+  },
+  nell: {
+    favours: [
+      { t: 'find', kind: 'mirror', at: [-4, 28], ask: "Somebody gave me a mirror, so I could see what was coming. I put it down to have a think. It's wherever I was before I was here. South, I should say.", hint: 'a hand mirror, on the sand at the far south', got: 'A hand mirror. You look very shiny in it.', thanks: "Ah, there's the future! It's got a helmet on. How reassuring." },
+      { t: 'sit', at: [27, -3], ask: "I bumped something soft at the eastern edge, ever so gently, and I never found out what. Would you stand there and see if anything's upset?", hint: 'a quiet moment at the eastern edge of the reef', got: 'Only sand, and it seems quite all right about it.', thanks: "It was only sand? Oh, I am glad. I'd been composing an apology." },
+      { t: 'tell', to: 'sola', ask: "Sola can see everything from up there. Would you ask if they'd call out when I'm about to hit something? A little 'left a bit' would do.", hint: 'a request for Sola, over the blue deep', reply: "Left a bit? Of course. Though I've watched for weeks, and Nell only ever bumps into friends.", thanks: "Only ever friends? Well, then. Tell them not to worry. I'll carry on as I am." },
+    ],
+    gift: { kind: 'compass', name: 'A backwards compass', text: "It points to where you've just been. I know that sounds unhelpful, but I've used it all my life and I've never been lost, only surprised. If you ever feel you aren't getting anywhere, have a look at it. You'll see how far you've come." },
+    stories: [
+      { title: 'All my old rooms', text: "I live in the front room of my shell. Behind me there are thirty others, each a little smaller, all the way back to the one I was born in. You'd need to be a crumb to fit.\n\nI can't go back into them. I sealed every door myself. But they're what keeps me afloat, you see. They're full of nothing but the lightest air.\n\nThat's what I think the past is for. You don't live in it. It just holds you up." },
+      { title: 'The view behind', text: "When I left this reef, I watched it the whole way. That's the trouble with going backwards. Everybody else gets to look at where they're off to.\n\nI saw it get smaller, and paler, until it was a dot. And I kept my eye on the dot, for years.\n\nSo I noticed, before anyone, when it turned pink. I thought, somebody's there. And I turned round, for the first time in my life, and swam at it backwards as fast as I could." },
+    ],
+    chat: [["Was that you I bumped, or the last one? You're softer than the rock.", "I'm so pleased I ran into you. I do mean it literally."], ["I've started aiming for you. I still miss, but in your general direction.", "I put today in a room and shut the door gently. It was a good one."], ["I've never known what's coming. But lately I've been looking forward to it."]],
+  },
+  marigold: {
+    favours: [
+      { t: 'find', kind: 'pillow', at: [-10, -23], ask: "I've mislaid my pillow, love. The green stripy one. I had it for my nap up north, behind the blue deep, and then I had a different nap.", hint: 'a green stripy pillow, up north behind the blue deep', got: 'A green stripy pillow. It smells of seagrass.', thanks: "Oh, that's it. You're a treasure. Wait there while I test it." },
+      { t: 'sit', at: [20, -14], ask: "There's a patch by the turtle shelf I've been saving for a special nap. Would you go and sit in it a while? It'll want warming up.", hint: 'a lazy moment beside the turtle shelf', got: 'You nearly nod off standing up.', thanks: "Nearly nodded off, did you? Then it's perfect. We'll tell no one." },
+      { t: 'tell', to: 'shelby', ask: "Would you tell Shelby I'm sorry I leaned on the doorstep? I thought it was a very small hill.", hint: 'an apology for Shelby, by your front door', reply: "That was Marigold? I thought it was the weather! Tell them they can lean any time. It was lovely and warm.", thanks: "Any time? Well, isn't that kind. I'll bring the flower." },
+    ],
+    gift: { kind: 'pillow', name: 'The good pillow', text: "I want you to have my good pillow. I stuffed it myself, with the softest bits of the meadow. You're always up and about, mending this and that, and it's very fine work. But the reef will keep growing while you're asleep, love. That's when it does most of it." },
+    stories: [
+      { title: 'What the grass knows', text: "When I was a calf the meadow went on for a day and a half. You could eat your way from one end to the other and by the time you got back it had all come up again.\n\nMy gran used to say you never take the last of anything. You leave a bit, and you say thank you, and you go and have a lie-down.\n\nThat's all looking after something is, really. Most people get the first two and forget the lie-down." },
+      { title: 'The long nap', text: "I'll tell you something. When the reef went pale I had a very long nap. It wasn't the good sort. It was the sort you have so you needn't look.\n\nThen something tickled my nose. It was one blade of grass. New, and that green. I hadn't seen a green like it in years.\n\nI didn't eat it. That's how you know I was moved. I just lay next to it, and in the morning there were two." },
+    ],
+    chat: [["There you are, love. I've kept you a warm spot. It's all of this side.", "I dreamt about you. You were eating a sandwich the size of a boat."], ["You look like you've been carrying something. Put it down a minute. It'll still be there.", "I like it when you stand about. Hardly anyone's good at it."], ["I've napped all over this sea, and I only sleep right through when you're about."]],
+  },
+  ember: {
+    favours: [
+      { t: 'find', kind: 'glowstar', at: [-10, 26], ask: "I had a glow star to put up at bedtime. I dropped it when I heard a noise. The noise was me. It's somewhere past the lantern hollow.", hint: 'a glow star, on the sand past the lantern hollow', got: 'A glow star, still faintly glowing.', thanks: "You went out there and got it? In your own boots? I'm going to sleep right underneath it." },
+      { t: 'sit', at: [-19, -3], ask: "Is there anything in the gap by the far kelp, past the pebble garden? I'm nearly sure there isn't. Could you stand there and be sure for me?", hint: 'a moment in the gap by the far kelp grove', got: 'Nothing there but a small, polite snail.', thanks: "A polite snail? Oh, that's all right, then. I was imagining an impolite one." },
+      { t: 'tell', to: 'inky', ask: "There's a rock under the arch that looks at me. Could you ask Inky if they know it?", hint: 'a question for Inky, under the arch', reply: "The rock that looks? That's me! I was looking because they've got such a lovely light. Oh, tell them hello!", thanks: "It was Inky the whole time? So it wasn't looking at me. It was looking out for me." },
+    ],
+    gift: { kind: 'lamp', name: 'A little brass lamp', text: "I made it out of things I found, and I lit it off my own light, so it's sort of a cousin of Doris. It's in case you ever come home late and I've fallen asleep. I didn't want you to have to come in to a dark house. Nobody should have to do that." },
+    stories: [
+      { title: 'Down where I started', text: "Where I come from it's dark all the time, and everybody has a light. But they keep them low, and they don't come close. You just see little dots, a long way off, minding their own business.\n\nI used to blink at them. Hello. Hello. I don't think they knew it was for them.\n\nThen one day I looked up and there was a dot that was yellow, and it was moving about, and it bumped into something and said sorry to it. So I came up." },
+      { title: 'Being brave', text: "I asked everyone how you stop being scared of the dark. Mossback said to wait. Tumble said to spin. Bobbin said to shut your eyes, but then it's just more dark.\n\nI asked you, and you didn't say anything. You just walked a bit slower, so that I could keep up.\n\nI'm still scared of it. But last night I saw somebody small, all by themselves, looking worried. So I went over and I said, 'Do you want to stand in my light?' And they did." },
+    ],
+    chat: [["You're here! Doris went all bright. She does that.", "I counted the lights last night. There were loads. I put yours first."], ["I went round the corner on my own today. Then I came back and told you about it. That's now.", "If your lamp ever goes out, you can have half of mine."], ["It's still dark at night. It's just not empty."]],
+  },
+});
+ORDER.push(...NEWCOMERS);

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- watch me play (the game plays itself)
-const watch = { on: false, goal: null, wait: 0, hour: 9.5, stuck: 0, lastD: 0, lastChat: 0, wanderI: 0 };
+const watch = { on: false, goal: null, wait: 0, hour: 9.5, stuck: 0, lastD: 0, lastChat: 0, wanderI: 0, pathT: 0, step: null };
 const SCENIC = [[0, -4], [14, 12], [-14, -3], [8, -14], [-4, 10], [20, -3], [-20, -10]];
 function startWatch() {
   mainState = S === mainState ? mainState : mainState; S = fresh(); S.bottle = ''; watch.on = true; watch.goal = null; watch.wait = 2.5; watch.hour = 9.5;
@@ -30,6 +30,23 @@ function nextGoal() {
   if (friends.length && G.t - watch.lastChat > 14 && Math.random() < 0.6) { const c = creatures[friends[Math.floor(Math.random() * friends.length)]]; watch.lastChat = G.t; return { kind: 'hello', c, pos: () => c.pos, r: c.h.helloR * 0.55 }; }
   const s = SCENIC[watch.wanderI++ % SCENIC.length]; return { kind: 'wander', pos: () => new V3(s[0], 0, s[1]), r: 1.2, after: 3 };
 }
+// finding a way round the rocks: flood the reef outwards from the goal, then walk downhill
+const WAY = { n: 92, s: 0.75, solid: null };
+const cellAt = v => clamp(Math.round(v / WAY.s) + WAY.n / 2, 1, WAY.n - 2), cellPos = i => (i - WAY.n / 2) * WAY.s;
+function clearWay(to, far) { // is the straight line to the goal open?
+  const x = to.x - D.pos.x, z = to.z - D.pos.z, l = Math.hypot(x, z) || 1;
+  return !colliders.some(o => { const ox = o.x - D.pos.x, oz = o.z - D.pos.z, a = clamp((ox * x + oz * z) / l, 0, far); return Math.hypot(ox - x / l * a, oz - z / l * a) < o.r + 0.45 && a > 0; });
+}
+function wayRound(to, r) {
+  const { n } = WAY;
+  if (!WAY.solid || WAY.count !== colliders.length) { WAY.count = colliders.length; WAY.solid = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { const x = cellPos(i % n), z = cellPos(Math.floor(i / n)); WAY.solid[i] = Math.hypot(x, z) > WORLD_R || colliders.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.4) ? 1 : 0; } }
+  const dist = new Int16Array(n * n).fill(-1), q = [], near = [1, -1, n, -n, n + 1, n - 1, 1 - n, -n - 1];
+  for (let i = 0; i < n * n; i++) if (!WAY.solid[i] && Math.hypot(cellPos(i % n) - to.x, cellPos(Math.floor(i / n)) - to.z) < r) { dist[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) for (const k of near) { const i = q[h] + k; if (i >= 0 && i < n * n && !WAY.solid[i] && dist[i] < 0) { dist[i] = dist[q[h]] + 1; q.push(i); } }
+  let at = cellAt(D.pos.z) * n + cellAt(D.pos.x);
+  for (let step = 0; step < 2; step++) { let best = dist[at] < 0 ? 1e9 : dist[at], to2 = at; for (const k of near) if (dist[at + k] >= 0 && dist[at + k] < best) { best = dist[at + k]; to2 = at + k; } at = to2; }
+  return dist[at] < 0 ? null : [cellPos(at % n), cellPos(Math.floor(at / n))];
+}
 function aiTick(dt) {
   input.ai.set(0, 0);
   const restored = Object.keys(S.restored).length;
@@ -42,6 +59,10 @@ function aiTick(dt) {
   if (g.kind === 'hello' && (!g.c.present || g.c.vis < 0.4)) { watch.goal = null; return; }
   if (d > g.r) {
     tmpW.normalize(); const k = g.slow && d < 7 ? 0.45 : 1;
+    if (!clearWay(gp, Math.max(0, d - g.r))) { // a rock in the way: follow a path round it
+      if (watch.pathT <= 0) { watch.pathT = 0.4; watch.step = wayRound(gp, g.r); } watch.pathT -= dt;
+      if (watch.step) tmpW.set(watch.step[0] - D.pos.x, 0, watch.step[1] - D.pos.z).normalize();
+    } else watch.pathT = 0;
     // turn world direction into stick input relative to the camera
     fwd.set(-Math.sin(G.camYaw), 0, -Math.cos(G.camYaw)); right.set(-fwd.z, 0, fwd.x);
     input.ai.set(tmpW.dot(right) * k, tmpW.dot(fwd) * k);

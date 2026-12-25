@@ -112,7 +112,7 @@ function buildSeahorse() {
   const g = tubeVar(pts, rf, 14), y1 = C('#ffcf5a'), y2 = C('#ff9f3d'), y3 = C('#fff0b0');
   vcolor(g, (c, x, y, z, nx, ny, nz) => { const band = Math.sin(y * 62) * 0.5 + 0.5; c.copy(y1).lerp(y2, band * 0.55); if (nz > 0.5) c.lerp(y3, 0.35); });
   const bm = std('#ffffff', { vc: true, phys: true, r: 0.45, cc: 0.4 }); mk(g, bm, 0, 0, 0, body);
-  mk(new THREE.SphereGeometry(0.085, 16, 12), bm, 0, 0.78, 0.02, body).scale.set(0.9, 1, 1.1);
+  mk(vcolor(new THREE.SphereGeometry(0.085, 16, 12), c => c.copy(y1)), bm, 0, 0.78, 0.02, body).scale.set(0.9, 1, 1.1);
   const snout = tubeVar([new V3(0, 0.77, 0.07), new V3(0, 0.74, 0.15), new V3(0, 0.72, 0.21)], t => 0.032 - t * 0.008, 10);
   mk(snout, std('#ffb84a', { phys: true, r: 0.5 }), 0, 0, 0, body);
   mk(new THREE.ConeGeometry(0.035, 0.08, 8), std('#ff9f3d', { phys: true }), 0, 0.88, -0.02, body, false);
@@ -162,14 +162,14 @@ function buildOctopus() {
   const mg = new THREE.SphereGeometry(0.3, 30, 22);
   vcolor(mg, (c, x, y, z) => { if (fbm(x * 22 + 5, y * 22 + z * 11) > 0.62) c.setRGB(1.3, 1.25, 1.3); });
   const mant = mk(mg, om, 0, 0.62, -0.06, body); mant.scale.set(1, 1.2, 1.05); mant.rotation.x = -0.35;
-  mk(new THREE.SphereGeometry(0.24, 22, 16), om, 0, 0.36, 0.05, body).scale.set(1.1, 0.8, 1);
+  mk(vcolor(new THREE.SphereGeometry(0.24, 22, 16), () => {}), om, 0, 0.36, 0.05, body).scale.set(1.1, 0.8, 1);
   eye(0.065, body, -0.12, 0.42, 0.2); eye(0.065, body, 0.12, 0.42, 0.2);
   const sm = mk(new THREE.TorusGeometry(0.035, 0.01, 6, 14, PI), M.mouth, 0, 0.31, 0.25, body, false); sm.rotation.z = PI;
   const arms = [];
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU + 0.2, base = new THREE.Group(); base.position.set(Math.sin(a) * 0.14, 0.25, Math.cos(a) * 0.14); base.rotation.y = a; body.add(base);
     let parent = base; const segs = [];
-    for (let k = 0; k < 5; k++) { const j = new THREE.Group(); if (k) j.position.z = 0.12; parent.add(j); const r = 0.065 * (1 - k * 0.17); const cap = mk(new THREE.CapsuleGeometry(r, 0.08, 4, 8), om, 0, 0, 0.06, j, k < 2); cap.rotation.x = PI / 2; segs.push(j); parent = j; }
+    for (let k = 0; k < 5; k++) { const j = new THREE.Group(); if (k) j.position.z = 0.12; parent.add(j); const r = 0.065 * (1 - k * 0.17); const cap = mk(vcolor(new THREE.CapsuleGeometry(r, 0.08, 4, 8), () => {}), om, 0, 0, 0.06, j, k < 2); cap.rotation.x = PI / 2; segs.push(j); parent = j; }
     arms.push({ base, segs, ph: i * 0.9 });
   }
   root.scale.setScalar(1.15);

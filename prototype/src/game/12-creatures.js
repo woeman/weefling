@@ -24,10 +24,11 @@ function creatureTick(c, dt, t) {
     tmpW.set(nx - c.pos.x, 0, nz - c.pos.z); if (tmpW.lengthSq() > 1e-6) c.yaw = dampAng(c.yaw, Math.atan2(tmpW.x, tmpW.z), 5, dt);
     c.pos.set(nx, ny, nz); moving = 1;
     if (Math.random() < 0.3) glow.emit(c.pos.x, c.pos.y + 0.3, c.pos.z, 0, 0.2, 0, C('#fff2c4').multiplyScalar(1.3), 0.1, 1.0);
-    if (a.t >= 1) { c.arrive = null; c.target.copy(c.pos); sfx('home'); toast(LINES[id].name + ' came home.'); }
+    if (a.t >= 1) { c.arrive = null; c.target.copy(c.pos); sfx('home'); if (h.need) toast('Someone new has turned up ' + h.where + '.', 4.5); else toast(LINES[id].name + ' came home.'); }
   } else {
     c.timer -= dt;
-    if (id === 'shelby' || id === 'frill') {
+    if (NEW_TICK[id]) moving = NEW_TICK[id](c, dt, t, dd); // in 12b-newcomers.js
+    else if (id === 'shelby' || id === 'frill') {
       if (c.timer <= 0) { wanderTarget(c, h.r); c.timer = id === 'frill' ? 7 + Math.random() * 6 : 2.5 + Math.random() * 3.5; }
       const sp = id === 'frill' ? 0.12 : (c.timer > 1 ? 0.55 : 0);
       const d = steer(c, c.target, sp, dt, 3); c.pos.y = groundH(c.pos.x, c.pos.z) + 0.02; moving = d > 0.1 && sp > 0 ? 1 : 0;
