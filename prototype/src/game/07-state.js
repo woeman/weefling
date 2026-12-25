@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- save state
 const SAVE_KEY = 'weefling-v1';
-const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bottle: '', intro: false, muted: false, whale: 0 });
+const fresh = () => ({ v: 1, restored: {}, friends: {}, chat: {}, bond: {}, fav: {}, wish: { day: '', ids: [], done: [] }, bottle: '', intro: false, muted: false, whale: 0 });
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) {} return fresh(); }
 let mainState = loadSave();
 let S = mainState;
@@ -60,15 +60,19 @@ function makePortraits() {
     const ps = new THREE.Scene(); ps.environment = scene.environment;
     ps.add(new THREE.HemisphereLight('#bff2ff', '#e8d5b0', 1.6)); const dl = new THREE.DirectionalLight('#fff2d8', 2.6); dl.position.set(2, 4, 3); ps.add(dl);
     const pc = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-    const FR = { shelby: [0.55, 1.0], wisp: [0.7, 1.6], puff: [0.5, 1.15], moss: [0.35, 2.4], inky: [0.6, 1.9], sola: [0.2, 3.4], frill: [0.35, 0.9], lumen: [0.15, 2.0] };
+    // fit each model to the frame, whatever its size
+    const shoot = (root, side, up, room) => {
+      ps.add(root); root.updateMatrixWorld(true); const box = new THREE.Box3();
+      root.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
+      const mid = box.getCenter(new V3()), rad = box.getSize(new V3()).length() / 2;
+      pc.position.set(side, up, 1).normalize().multiplyScalar(rad * room / Math.sin(PI / 12)).add(mid); pc.lookAt(mid);
+      r2.setClearColor(0x000000, 0); r2.render(ps, pc); ps.remove(root); return cv.toDataURL('image/png');
+    };
     for (const id of ORDER) {
       const m = BUILD[id](); m.anim && m.anim(1.2, { moving: 0, happy: 0, puffed: 0, night: 0.2, vis: 1 });
-      ps.add(m.root);
-      const [cy, d] = FR[id]; pc.position.set(d * 0.55, cy + d * 0.25, d); pc.lookAt(0, cy * 0.8, 0);
-      r2.setClearColor(0x000000, 0); r2.render(ps, pc);
-      PORTRAITS[id] = cv.toDataURL('image/png');
-      ps.remove(m.root);
+      PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85);
     }
+    for (const id of ORDER) PORTRAITS['gift-' + id] = shoot(buildTreasure(BONDS[id].gift.kind), 0.3, 0.4, 0.95); // their keepsakes
     r2.dispose(); r2.forceContextLoss && r2.forceContextLoss();
   } catch (e) { console.warn('portraits', e); }
 }

@@ -10,12 +10,20 @@ function stopWatch() {
   if (!watch.on) return; watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
   document.body.classList.remove('watching'); closeAll(); toast('Your own reef. Have a wander.'); renderJournal();
 }
-function closeAll() { close('journal'); close('letter'); }
+function closeAll() { close('journal'); close('letter'); close('story'); }
 function nextGoal() {
   const shown = id => creatures[id].present && !creatures[id].arrive && creatures[id].vis > 0.6;
   for (const id of ORDER) if (!S.friends[id] && shown(id)) { const c = creatures[id]; return { kind: 'hello', c, pos: () => c.h.shy && D.still < 0.5 && c.pos.distanceTo(D.pos) > 5 ? new V3(c.h.x, 0, c.h.z) : c.pos, r: c.h.shy ? 4.2 : c.h.helloR * 0.55, slow: c.h.shy, patience: c.h.shy ? 9 : 0 }; }
   if (ORDER.some(id => creatures[id].arrive)) return { kind: 'wander', pos: () => D.pos, r: 3, after: 1.5 };
   if (bottle.g.visible) return { kind: 'read', pos: () => bottle.g.position, r: 1.2 };
+  if (Object.keys(S.restored).length >= 2) { // a few favours, once there are neighbours to do them for
+    for (const id of ORDER) {
+      if (S.friends[id] && shown(id) && chatKind(id) !== 'chat') { const c = creatures[id]; return { kind: 'hello', c, pos: () => c.pos, r: c.h.helloR * 0.55 }; }
+      const f = S.fav[id] && !S.fav[id].got ? favDef(id) : null;
+      if (f && f.t === 'find') return { kind: 'pick', pos: () => new V3(f.at[0], 0, f.at[1]), r: 1.1 };
+      if (f && f.t === 'sit') return { kind: 'wander', pos: () => new V3(f.at[0], 0, f.at[1]), r: 1.4, after: 4.5 };
+    }
+  }
   const order = ['sunny', 'shelf', 'garden', 'arch', 'deep', 'lantern'];
   for (const id of order) { const p = PATCHES.find(q => q.id === id); if (!S.restored[id] && !p.spreadAnim) return { kind: 'tend', p, pos: () => new V3(p.x, 0, p.z), r: p.r - 0.4 }; }
   const friends = ORDER.filter(id => S.friends[id] && shown(id));
@@ -47,6 +55,7 @@ function aiTick(dt) {
     return;
   }
   if (g.kind === 'tend' && near && near.type === 'tend') { doAction(near); watch.goal = null; watch.wait = 7.5; return; }
+  if (g.kind === 'pick' && near && near.type === 'pick') { doAction(near); watch.goal = null; watch.wait = 2; return; }
   if (g.kind === 'read' && near && near.type === 'read') { doAction(near); watch.goal = null; watch.wait = 5; return; }
   watch.goal = null; watch.wait = g.after || 0.5;
 }

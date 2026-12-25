@@ -39,7 +39,7 @@ function frame(now) {
   worldTick(dt, t);
   cameraTick(dt, t);
   hudTick(dt);
-  padTick(t);
+  padTick();
   governor(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
@@ -57,4 +57,4 @@ if (hot && hot.ready) hot.ready(d => { if (d && d.save && d.save.v === 1) { main
 else boot();
 
 // exposed for the automated play-test
-globalThis.__weefling = { G, D, S: () => S, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek };
+globalThis.__weefling = { G, D, S: () => S, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek, colliders, finds, chatKind, levelOf, bond, BONDS, ORDER, home, shelf, AU, music, sfx, speak, voice };

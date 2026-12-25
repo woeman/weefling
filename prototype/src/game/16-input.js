@@ -72,11 +72,12 @@ function tapAt(x, y) {
   const test = (pos, item) => { tmpV.copy(pos).project(camera); if (tmpV.z > 1) return; const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * H, d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = item; } };
   for (const id of ORDER) { const c = creatures[id]; if (c.present && c.vis > 0.5 && !c.arrive) test(new V3(c.pos.x, c.pos.y + c.model.headY * 0.5, c.pos.z), { type: 'hello', c }); }
   for (const p of PATCHES) if (!S.restored[p.id] && !p.spreadAnim) test(p.orb.position, { type: 'tend', p });
+  for (const id of finds()) test(spotFor(id).clone().setY(spotFor(id).y + 0.3), { type: 'pick', id });
   if (bottle.g.visible) test(bottle.g.position, { type: 'read' });
   if (best) {
     const near = nearestAction();
-    if (near && near.type === best.type && near.c === best.c && near.p === best.p) { doAction(near); return; }
-    input.pending = best; input.walkTo = best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : bottle.g.position.clone(); return;
+    if (near && near.type === best.type && near.c === best.c && near.p === best.p && near.id === best.id) { doAction(near); return; }
+    input.pending = best; input.walkTo = best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : best.id ? spotFor(best.id).clone() : bottle.g.position.clone(); return;
   }
   ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
   const o = ray.ray.origin, d = ray.ray.direction;
@@ -94,6 +95,7 @@ $('snd').addEventListener('click', toggleSound);
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
 $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) showDetail(b.dataset.id); });
+$('dextra').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.gift) showGift(b.dataset.gift); else showStory($('detail').dataset.id, +b.dataset.story); });
 let resetArm = 0;
 $('reset').addEventListener('click', () => {
   if (performance.now() - resetArm > 4000) { resetArm = performance.now(); $('reset').textContent = 'Tap again to start fresh'; return; }

@@ -83,6 +83,20 @@ body.watching #act,body.watching #hop{display:none}
 #sights{margin:16px 0 0;font-size:14px;color:#6a7b80}
 #letter .paper{width:min(440px,100%);background:#fff8e8 repeating-linear-gradient(180deg,transparent 0 33px,#e9dcc0 33px 34px);font-family:"Patrick Hand",cursive;font-size:23px;line-height:34px;padding:28px 26px 30px;color:#2c3f47}
 #letter p{margin:0 0 6px}
+#favs h3{margin:0 0 4px;font-size:17px;color:#1d4a5c}
+#favs ul{margin:0 0 16px;padding:12px 16px;list-style:none;background:#fff;border-radius:16px;display:grid;gap:6px;font-size:15px}
+.hearts{display:inline-flex;gap:2px;margin-top:4px}
+.hrt{width:18px;height:18px;stroke:#d9a7b4;stroke-width:1.8}
+.hrt.on{fill:#ff7fa8;stroke:#ff7fa8}
+#dbond{display:flex;align-items:center;gap:8px;font-size:14px;color:#6a7b80;margin-top:4px}#dbond .hearts{margin:0}
+#dextra{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:44px;padding:4px 16px;border-radius:22px;background:#f3e8cf;color:#1d4a5c;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+#detail .chip img{width:34px;height:34px;margin-left:-8px;border-radius:50%;background:none}
+#story .paper{width:min(460px,100%);padding:28px 26px 24px}
+#storytxt img{display:block;width:132px;height:132px;margin:0 auto 12px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#bfeaf2,#5fb6cc)}
+#storytxt h3{margin:0 0 10px;font-size:24px;line-height:1.2;color:#1d4a5c;text-align:center;text-wrap:balance}
+#storytxt p{margin:0 0 12px;font-family:"Patrick Hand",cursive;font-size:21px;line-height:1.35;color:#2c3f47}
+#storytxt .foot{margin:0;font-size:18px;color:#7a6a4c;text-align:right}
 @media (max-width:600px){#detail{flex-direction:column}#detail img{width:100%;height:auto;aspect-ratio:1}}
 @media (prefers-reduced-motion:reduce){#logo i b,#jb.ping{animation:none}}
 </style>
@@ -122,8 +136,9 @@ body.watching #act,body.watching #hop{display:none}
     <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2>Reef journal</h2>
     <p class="sub" id="jsub"></p>
+    <div id="favs"></div>
     <div id="cards"></div>
-    <div id="detail"><img id="dimg" alt=""><div><div class="n" id="dname" style="font-weight:600;font-size:22px"></div><div class="k" id="dkind" style="color:#6a7b80"></div><div id="dlikes" style="margin-top:6px"></div><p class="note" id="dnote"></p></div></div>
+    <div id="detail"><img id="dimg" alt=""><div><div class="n" id="dname" style="font-weight:600;font-size:22px"></div><div class="k" id="dkind" style="color:#6a7b80"></div><div id="dlikes" style="margin-top:6px"></div><div id="dbond"></div><p class="note" id="dnote"></p><div id="dextra"></div></div></div>
     <p id="sights"></p>
     <p class="sub" style="margin:14px 0 0;font-size:13px">Progress is kept in this browser. <button id="reset" style="text-decoration:underline;color:#1d4a5c;min-height:44px">Start a fresh reef</button></p>
   </div>
@@ -132,6 +147,13 @@ body.watching #act,body.watching #hop{display:none}
   <div class="paper">
     <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="lettertxt"></div>
+  </div>
+</div>
+
+<div id="story" class="sheet" role="dialog" aria-label="From a friend">
+  <div class="paper">
+    <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="storytxt"></div>
   </div>
 </div>
 

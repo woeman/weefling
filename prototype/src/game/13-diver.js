@@ -18,7 +18,7 @@ function diverTick(dt, t) {
   mv.set(0, 0, 0).addScaledVector(fwd, iz).addScaledVector(right, ix);
   if (input.walkTo && D.mode === 'walk') {
     tmpW.set(input.walkTo.x - D.pos.x, 0, input.walkTo.z - D.pos.z); const d = tmpW.length();
-    if (input.pending) { const pa = input.pending; const near = nearestAction(); if (near && near.type === pa.type && (near.c === pa.c && near.p === pa.p)) { doAction(near); } else if (pa.c) { input.walkTo.copy(pa.c.pos); } }
+    if (input.pending) { const pa = input.pending; const near = nearestAction(); if (near && near.type === pa.type && (near.c === pa.c && near.p === pa.p && near.id === pa.id)) { doAction(near); } else if (pa.c) { input.walkTo.copy(pa.c.pos); } }
     if (d < 0.35) input.walkTo = null; else mv.copy(tmpW).multiplyScalar(1 / d * Math.min(1, d));
   }
   if (mv.length() > 1) mv.normalize();

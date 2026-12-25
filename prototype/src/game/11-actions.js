@@ -6,8 +6,9 @@ function nearestAction() {
   for (const id of ORDER) {
     const c = creatures[id]; if (!c.present || c.arrive || c.vis < 0.5) continue;
     const d = c.pos.distanceTo(D.pos.clone().setY(D.pos.y + 1.0));
-    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? 'Chat' : 'Say hello', icon: S.friends[id] ? 'chat' : 'hello' }; }
+    if (d < c.h.helloR && d - 0.5 < bd) { bd = d - 0.5; best = { type: 'hello', c, label: S.friends[id] ? CHAT_LABEL[chatKind(id)] : 'Say hello', icon: !S.friends[id] ? 'hello' : chatKind(id) === 'chat' || chatKind(id) === 'wish' ? 'chat' : 'heart' }; }
   }
+  for (const id of finds()) { const p = spotFor(id), d = Math.hypot(D.pos.x - p.x, D.pos.z - p.z) - 0.6; if (d < 1.5 && d < bd) { bd = d; best = { type: 'pick', id, label: 'Pick up', icon: 'pick' }; } }
   if (bottle.g.visible) { const d = Math.hypot(D.pos.x - bottle.g.position.x, D.pos.z - bottle.g.position.z); if (d < 1.9 && d < bd) best = { type: 'read', label: 'Read', icon: 'read' }; }
   return best;
 }
@@ -16,6 +17,7 @@ function doAction(a) {
   input.walkTo = null; input.pending = null;
   if (a.type === 'tend') startTend(a.p);
   else if (a.type === 'hello') hello(a.c);
+  else if (a.type === 'pick') pickUp(a.id);
   else if (a.type === 'read') readBottle();
 }
 function startTend(p) {
@@ -29,7 +31,7 @@ function tendTick(dt) {
   if (a.t < 1.0) p.orb.position.lerpVectors(a.from, hands, easeOutCubic(a.t));
   else if (a.t < 1.8) { p.orb.position.copy(hands).lerp(centre, easeOutCubic((a.t - 1.0) / 0.8)); if (Math.random() < 0.6) glow.emit(p.orb.position.x, p.orb.position.y, p.orb.position.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, C(p.pal[0]).lerp(WHITE, 0.4).multiplyScalar(1.6), 0.18, 0.8); }
   else if (!a.burst) {
-    a.burst = true; p.orb.visible = false; sfx('chime'); G.shake = 0.25;
+    a.burst = true; p.orb.visible = false; sfx('bloom'); G.shake = 0.25;
     for (let i = 0; i < 70; i++) { const an = Math.random() * TAU, el = Math.random() * 1.2, sp = 1.5 + Math.random() * 3; glow.emit(centre.x, centre.y, centre.z, Math.cos(an) * Math.cos(el) * sp, Math.sin(el) * sp, Math.sin(an) * Math.cos(el) * sp, C(p.pal[i % p.pal.length]).multiplyScalar(2), 0.16 + Math.random() * 0.14, 1.4 + Math.random(), 4); }
   }
   if (a.t > 1.8) {
@@ -53,11 +55,8 @@ function hello(c) {
   D.wave = 1.6; D.yaw = Math.atan2(c.pos.x - D.pos.x, c.pos.z - D.pos.z); c.happy = 1.6; c.puffed = 0;
   let line;
   if (!f) { S.friends[c.id] = true; line = L.first; sfx('friend'); $('jb').classList.remove('ping'); void $('jb').offsetWidth; $('jb').classList.add('ping'); setTimeoutGame(1.8, () => toast('New friend: ' + L.name)); renderJournal(); }
-  else {
-    const pool = nightNow > 0.55 && L.night.length ? L.night.concat(L.day.slice(0, 2)) : L.day;
-    const i = (S.chat[c.id] || 0) % pool.length; S.chat[c.id] = (S.chat[c.id] || 0) + 1; line = pool[i]; sfx('hello', ORDER.indexOf(c.id));
-  }
-  for (let i = 0; i < 6; i++) hearts.emit(c.pos.x + (Math.random() - 0.5) * 0.5, c.pos.y + c.model.headY * 0.7, c.pos.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, WHITE, 0.32, 1.8, 2);
+  else line = friendChat(c);
+  burstHearts(c, 6);
   speak(c, line); save(); $('jcount').textContent = friendCount();
 }
 function readBottle() {
@@ -68,4 +67,4 @@ function readBottle() {
 }
 function open(id) { $(id).classList.add('on'); if (id === 'journal') { renderJournal(); $('detail').classList.remove('on'); } }
 function close(id) { $(id).classList.remove('on'); }
-const anyOpen = () => $('journal').classList.contains('on') || $('letter').classList.contains('on');
+const anyOpen = () => ['journal', 'letter', 'story'].some(id => $(id).classList.contains('on'));

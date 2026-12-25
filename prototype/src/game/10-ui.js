@@ -2,11 +2,13 @@
 let toastT = 0;
 function toast(msg, dur = 3.2) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); toastT = dur; }
 const say = { el: $('say'), who: null, t: 0 };
-function speak(c, text) { $('sayn').textContent = LINES[c.id].name; $('sayt').textContent = text; say.who = c; say.t = Math.max(4, text.length * 0.07); say.el.classList.add('on'); }
+function speak(c, text) { $('sayn').textContent = LINES[c.id].name; $('sayt').textContent = text; say.who = c; say.t = Math.max(4, text.length * 0.07); say.el.classList.add('on'); voice(c.id, text); }
 const ICON = {
   tend: '<path d="M12 20v-7"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>',
   hello: '<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0v6M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 6 17l-2-3.5a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   chat: '<path d="M4 6h16v10H9l-5 4z"/>',
+  heart: '<path d="M12 20C2 13 4 5 9 5c2 0 3 2 3 3 0-1 1-3 3-3 5 0 7 8-3 15z"/>',
+  pick: '<path d="M12 3v10M8 9l4 4 4-4M4 14c0 4 3 6 8 6s8-2 8-6"/>',
   read: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
 };
 const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
@@ -19,14 +21,15 @@ function renderJournal() {
   $('cards').innerHTML = ORDER.map(id => {
     const L = LINES[id], f = S.friends[id], src = PORTRAITS[id];
     const img = src ? `<img src="${src}" alt="${f ? L.name + ', ' + L.kind : 'Someone not yet met'}">` : '<div class="ph"></div>';
-    return `<button class="card${f ? '' : ' unk'}" data-id="${id}">${img}<span class="n">${f ? L.name : '???'}</span><span class="k">${f ? L.kind : L.hint}</span></button>`;
+    return `<button class="card${f ? '' : ' unk'}" data-id="${id}">${img}<span class="n">${f ? L.name : '???'}</span><span class="k">${f ? L.kind : L.hint}</span>${f ? heartsRow(id) : ''}</button>`;
   }).join('');
+  const fl = favourList(); $('favs').innerHTML = fl ? '<h3>Little favours</h3><ul>' + fl + '</ul>' : '';
   $('sights').textContent = 'Glimmerfish in the school: ' + school.active + (S.whale ? ' · The old whale: heard ' + S.whale + (S.whale === 1 ? ' time' : ' times') : '');
 }
 function showDetail(id) {
   const L = LINES[id], d = $('detail');
   if (!S.friends[id]) { d.classList.remove('on'); return; }
-  $('dimg').src = PORTRAITS[id] || ''; $('dimg').alt = L.name; $('dname').textContent = L.name; $('dkind').textContent = L.kind; $('dlikes').textContent = 'Likes: ' + L.likes; $('dnote').textContent = L.note; d.classList.add('on');
+  $('dimg').src = PORTRAITS[id] || ''; $('dimg').alt = L.name; $('dname').textContent = L.name; $('dkind').textContent = L.kind; $('dlikes').textContent = 'Likes: ' + L.likes; $('dnote').textContent = L.note; $('dbond').innerHTML = heartsRow(id) + '<span>' + LEVELS[levelOf(id)] + '</span>'; $('dextra').innerHTML = friendExtras(id); d.dataset.id = id; d.classList.add('on'); d.scrollIntoView && d.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
 // ---------------------------------------------------------------- game state
