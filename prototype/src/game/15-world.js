@@ -4,6 +4,7 @@ function cameraTick(dt, t) {
     camera.position.set(-3.5 + Math.sin(t * 0.06) * 2.2, 0, 5.5); camera.position.y = groundH(camera.position.x, camera.position.z) + 2.6;
     camera.lookAt(-1.5, 5.6, -16); followCamera(); return;
   }
+  if (studioCamera(dt, t)) return; // the wardrobe and photo mode frame their own shots
   const playing = !anyOpen();
   if (playing && !watch.on) {
     const k = input.k;
