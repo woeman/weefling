@@ -54,7 +54,7 @@ function gather(o) {
   if (!K.met && !watch.on) { K.met = true; save(); setTimeoutGame(0.9, () => toast('Treasure! Tap your pouch to make something with it.', 4.5)); }
 }
 function treasureTick(dt, t) {
-  if (G.mode !== 'play') return;
+  if (G.mode !== 'play' || place.at !== 'reef') return;
   if (kit().day !== todayKey()) tideComesIn();
   runT -= dt; for (const k in haloM) haloM[k].opacity = 0.5 + 0.2 * Math.sin(t * 2.2);
   for (let i = tideObjs.length - 1; i >= 0; i--) {

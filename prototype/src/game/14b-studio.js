@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- the wardrobe view and photo mode
 // Both hold the game in their own G.mode ('dress' or 'photo') and frame the diver with their own camera.
-// In photo mode: drag or J L I K to look around, pinch, wheel or I K to zoom, two fingers or WASD to shift the shot.
+// In photo mode: drag or J L I K to look around, pinch, wheel or I K to zoom, two lens2 or WASD to shift the shot.
 const studio = { kind: null, out: 0, yaw: 0, pitch: 0.1, dist: 4, lift: 0, pan: new V3(), h: 0.8, ox: 0, oy: 0, spin: 0, wiggle: 0, pose: 'stand', k: 0, joint: null, frame: 'postcard', rect: { x: 0, y: 0, w: 1, h: 1 }, was: null, busy: false };
 const POSES = { // arms: [forward, out] for left and right; legs: forward swing; hips: height; up: drift off the sand
   stand: { n: 'Stand', arms: [0, 0.1, 0, 0.1], legs: [0, 0], hips: 0.52, up: 0 },
@@ -30,7 +30,7 @@ function openStudio(kind) {
 function closeStudio() {
   const s = studio; if (!s.kind) return;
   if (s.kind === 'photo' && !watch.on) [peekI, peekHour] = s.was;
-  s.kind = null; s.out = 0.7; G.mode = 'play'; diver.root.visible = true; diver.lampGlow.material.opacity = nightNow * 0.8; fingers.clear();
+  s.kind = null; s.out = 0.7; G.mode = 'play'; diver.root.visible = true; diver.lampGlow.material.opacity = nightNow * 0.8; lens2.clear();
   document.body.classList.remove('studio', 'dressing', 'shooting');
 }
 // where the shot sits on the screen, clear of the controls
@@ -267,18 +267,18 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { toggleSound(); return; }
   input.k[e.code] = true; if (e.code.startsWith('Arrow') && s.kind === 'photo') e.preventDefault();
 }, true);
-const fingers = new Map();
+const lens2 = new Map();
 addEventListener('pointerdown', e => {
-  if (!studio.kind || e.target !== canvas) return; e.stopImmediatePropagation(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+  if (!studio.kind || e.target !== canvas) return; e.stopImmediatePropagation(); lens2.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
 }, true);
 addEventListener('pointermove', e => {
-  const f = fingers.get(e.pointerId); if (!studio.kind || !f) return; e.stopImmediatePropagation();
+  const f = lens2.get(e.pointerId); if (!studio.kind || !f) return; e.stopImmediatePropagation();
   const dx = e.clientX - f.x, dy = e.clientY - f.y, g = studio.goal;
-  if (fingers.size >= 2) {
-    const o = [...fingers.entries()].find(([id]) => id !== e.pointerId)[1], was = Math.hypot(f.x - o.x, f.y - o.y); g.dist *= was / Math.max(1, Math.hypot(e.clientX - o.x, e.clientY - o.y));
+  if (lens2.size >= 2) {
+    const o = [...lens2.entries()].find(([id]) => id !== e.pointerId)[1], was = Math.hypot(f.x - o.x, f.y - o.y); g.dist *= was / Math.max(1, Math.hypot(e.clientX - o.x, e.clientY - o.y));
     if (studio.kind === 'photo') { const k = studio.dist * Math.tan(camera.fov * PI / 360) * 2 / H / 2; shiftShot(-dx * k, dy * k, 0); } // each finger moves the shot half way
   } else if (studio.kind === 'dress') { studio.spin += dx * 0.012; g.pitch += dy * 0.003; } else { g.yaw -= dx * 0.006; g.pitch += dy * 0.004; }
   f.x = e.clientX; f.y = e.clientY;
 }, true);
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (fingers.delete(e.pointerId)) e.stopImmediatePropagation(); }, true);
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (lens2.delete(e.pointerId)) e.stopImmediatePropagation(); }, true);
 addEventListener('wheel', e => { if (!studio.kind || e.target !== canvas) return; e.preventDefault(); e.stopImmediatePropagation(); studio.goal.dist *= 1 + Math.sign(e.deltaY) * 0.08; }, { capture: true, passive: false });

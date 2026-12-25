@@ -16,7 +16,7 @@ function eyes(parent, r, x, y, z) { const m = mk(bake(eyeParts(r, x, 0, z)), ski
 const blink = (t, seed) => { const k = (t * 0.27 + seed) % 1; return k > 0.97 ? 0.1 : 1; };
 
 // the journal's little portrait studio needs its own room to reflect, or brass and silver come out nearly black
-function studio(r) {
+function studioLight(r) {
   const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12), a = C('#fff6e4'), b = C('#6fb9cc'), d = C('#b08f6a'); vcolor(g, (c, x, y) => c.copy(b).lerp(a, smooth(0, 6, y)).lerp(d, smooth(0, -7, y)));
   s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); return new THREE.PMREMGenerator(r).fromScene(s, 0.02).texture;
 }

@@ -68,7 +68,7 @@ function makePortraits() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
     const r2 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true, alpha: true });
     r2.toneMapping = THREE.ACESFilmicToneMapping; r2.outputColorSpace = THREE.SRGBColorSpace;
-    const ps = new THREE.Scene(); ps.environment = studio(r2); ps.environmentIntensity = 0.5;
+    const ps = new THREE.Scene(); ps.environment = studioLight(r2); ps.environmentIntensity = 0.5;
     ps.add(new THREE.HemisphereLight('#bff2ff', '#e8d5b0', 1.6)); const dl = new THREE.DirectionalLight('#fff2d8', 2.6); dl.position.set(2, 4, 3); ps.add(dl);
     const pc = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
     // fit each model to the frame, whatever its size

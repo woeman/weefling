@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- decorating: choose something, slide it about, put it down
+// ---------------------------------------------------------------- decorating: chooseDeco something, slide it about, put it down
 // DECO.hold is what is in hand: { k, x, z, yaw, from } where from is the entry being moved, if it already stood somewhere.
 const DECO = { on: false, tab: 'reef', hold: null, focus: new V3(), undo: [], snap: true, ghost: null, was: null, drag: false, ease: 0, yaw: null, last: null, rise: 0, panel: 0, look: 0 };
 const DECO_MAX = 90;
@@ -93,7 +93,7 @@ function undoDeco() {
   if (!DECO.undo.length) return; const K = kit(); [K.shell, K.glass, K.pearl, K.deco, K.bell] = JSON.parse(DECO.undo.pop());
   save(); standAll(); dressBell(); renderShelf(); hint('Undone.'); if (AU.on) note(mtof(67), AU.ctx.currentTime, 0.6, 0.06, 'triangle');
 }
-function choose(k) {
+function chooseDeco(k) {
   if (DECO.tab === 'bell') { dress(k); return; }
   if (kit().deco.length >= DECO_MAX) { hint('The reef is full. Put something away first.'); return; }
   if (!canPay(DECOR[k].cost)) { hint(missing(DECOR[k].cost)); return; }
@@ -242,7 +242,7 @@ $('pouch').addEventListener('click', () => { if (watch.on) stopWatch(); else sta
 $('tabreef').addEventListener('click', () => showTab('reef')); $('tabbell').addEventListener('click', () => showTab('bell'));
 $('decodone').addEventListener('click', stopDecorating); $('dput').addEventListener('click', putDown); $('dturn').addEventListener('click', turn); $('dback').addEventListener('click', () => { if (DECO.hold && DECO.hold.from) putAway(); else { letGo(); renderShelf(); hint(); } });
 $('dundo').addEventListener('click', undoDeco); $('dsnap').addEventListener('click', () => { DECO.snap = !DECO.snap; if (DECO.hold) slide(DECO.hold.x, DECO.hold.z, true); showHold(); });
-$('decolist').addEventListener('click', e => { const b = e.target.closest('.mk'); if (b) choose(b.dataset.k); });
+$('decolist').addEventListener('click', e => { const b = e.target.closest('.mk'); if (b) chooseDeco(b.dataset.k); });
 
 // ---- watch me play makes the place its own
 const atHome = (x, z) => { const v = new V3(x, 0, z).applyEuler(home.g.rotation); return [HOME.x + v.x, HOME.z + v.z]; };
