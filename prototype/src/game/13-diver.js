@@ -2,7 +2,7 @@
 const fwd = new V3(), right = new V3(), mv = new V3();
 function resolveCollisions(p) {
   for (const c of colliders) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), r = c.r + 0.35; if (d < r && d > 1e-4) { p.x = c.x + dx / d * r; p.z = c.z + dz / d * r; } }
-  const rr = Math.hypot(p.x, p.z); if (rr > WORLD_R) { p.x *= WORLD_R / rr; p.z *= WORLD_R / rr; }
+  const mx = midX(), rr = Math.hypot(p.x - mx, p.z); if (rr > WORLD_R) { p.x = mx + (p.x - mx) * WORLD_R / rr; p.z *= WORLD_R / rr; }
 }
 function diverTick(dt, t) {
   let ix = 0, iz = 0;

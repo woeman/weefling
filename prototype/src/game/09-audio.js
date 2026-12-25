@@ -41,7 +41,7 @@ function swellMusic() { music.swell = 1; } // called when a patch blooms
 function padTick() {
   if (!AU.on || AU.ctx.state !== 'running') return;
   const now = AU.ctx.currentTime, dt = Math.min(1, now - music.last); music.last = now;
-  music.life = damp(music.life, Object.keys(S.restored).length, 0.35, dt);
+  music.life = damp(music.life, placeLife(), 0.35, dt);
   music.swell = Math.max(0, music.swell - dt / 14);
   const night = nightNow > 0.5, open = (night ? 620 : 950) + music.life * 110 + music.swell * 1700;
   AU.pad.frequency.setTargetAtTime(open, now, 0.8);

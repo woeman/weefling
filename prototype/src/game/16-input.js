@@ -69,15 +69,16 @@ const ray = new THREE.Raycaster();
 function tapAt(x, y) {
   if (G.mode !== 'play' || anyOpen()) return;
   let best = null, bd = 60;
-  const test = (pos, item) => { tmpV.copy(pos).project(camera); if (tmpV.z > 1) return; const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * H, d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = item; } };
+  const test = (pos, item) => { if (pos.distanceTo(camera.position) > 90) return; tmpV.copy(pos).project(camera); if (tmpV.z > 1) return; const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * H, d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = item; } };
   for (const id of ORDER) { const c = creatures[id]; if (c.present && c.vis > 0.5 && !c.arrive) test(new V3(c.pos.x, c.pos.y + c.model.headY * 0.5, c.pos.z), { type: 'hello', c }); }
   for (const p of PATCHES) if (!S.restored[p.id] && !p.spreadAnim) test(p.orb.position, { type: 'tend', p });
   for (const id of finds()) test(spotFor(id).clone().setY(spotFor(id).y + 0.3), { type: 'pick', id });
   if (bottle.g.visible) test(bottle.g.position, { type: 'read' });
+  placeTaps(test);
   if (best) {
     const near = nearestAction();
     if (near && near.type === best.type && near.c === best.c && near.p === best.p && near.id === best.id) { doAction(near); return; }
-    input.pending = best; input.walkTo = best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : best.id ? spotFor(best.id).clone() : bottle.g.position.clone(); return;
+    input.pending = best; input.walkTo = best.at ? best.at.clone() : best.c ? best.c.pos.clone() : best.p ? new V3(best.p.x, 0, best.p.z) : best.id ? spotFor(best.id).clone() : bottle.g.position.clone(); return;
   }
   ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
   const o = ray.ray.origin, d = ray.ray.direction;

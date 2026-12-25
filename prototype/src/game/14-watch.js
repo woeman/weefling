@@ -2,7 +2,7 @@
 const watch = { on: false, goal: null, wait: 0, hour: 9.5, stuck: 0, lastD: 0, lastChat: 0, wanderI: 0 };
 const SCENIC = [[0, -4], [14, 12], [-14, -3], [8, -14], [-4, 10], [20, -3], [-20, -10]];
 function startWatch() {
-  mainState = S === mainState ? mainState : mainState; S = fresh(); S.bottle = ''; watch.on = true; watch.goal = null; watch.wait = 2.5; watch.hour = 9.5;
+  mainState = S === mainState ? mainState : mainState; S = fresh(); S.bottle = ''; watch.on = true; watch.goal = null; watch.wait = 2.5; watch.hour = 9.5; watch.stroll = 0;
   applyState(); placeDiverAtHome(); D.mode = 'intro'; D.introT = 0;
   document.body.classList.add('watching'); closeAll();
 }
@@ -12,6 +12,7 @@ function stopWatch() {
 }
 function closeAll() { close('journal'); close('letter'); close('story'); }
 function nextGoal() {
+  const pg = placeGoal(); if (pg) return pg;
   const shown = id => creatures[id].present && !creatures[id].arrive && creatures[id].vis > 0.6;
   for (const id of ORDER) if (!S.friends[id] && shown(id)) { const c = creatures[id]; return { kind: 'hello', c, pos: () => c.h.shy && D.still < 0.5 && c.pos.distanceTo(D.pos) > 5 ? new V3(c.h.x, 0, c.h.z) : c.pos, r: c.h.shy ? 4.2 : c.h.helloR * 0.55, slow: c.h.shy, patience: c.h.shy ? 9 : 0 }; }
   if (ORDER.some(id => creatures[id].arrive)) return { kind: 'wander', pos: () => D.pos, r: 3, after: 1.5 };
@@ -33,7 +34,7 @@ function nextGoal() {
 function aiTick(dt) {
   input.ai.set(0, 0);
   const restored = Object.keys(S.restored).length;
-  const wantHour = restored >= 6 ? 21.5 : 9.5 + restored * 1.6;
+  const wantHour = placeHour(restored >= 6 ? 21.5 : 9.5 + restored * 1.6);
   watch.hour = damp(watch.hour, wantHour, 0.35, dt);
   if (D.mode !== 'walk' || anyOpen()) return;
   if (watch.wait > 0) { watch.wait -= dt; return; }
@@ -57,5 +58,6 @@ function aiTick(dt) {
   if (g.kind === 'tend' && near && near.type === 'tend') { doAction(near); watch.goal = null; watch.wait = 7.5; return; }
   if (g.kind === 'pick' && near && near.type === 'pick') { doAction(near); watch.goal = null; watch.wait = 2; return; }
   if (g.kind === 'read' && near && near.type === 'read') { doAction(near); watch.goal = null; watch.wait = 5; return; }
+  if (g.kind === 'place' && near && near.id === g.id) doAction(near);
   watch.goal = null; watch.wait = g.after || 0.5;
 }

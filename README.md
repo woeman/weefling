@@ -8,7 +8,7 @@ The full design brief is in [BRIEF.md](BRIEF.md).
 
 ## Status
 
-First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored.
+First playable prototype, December 2026. One small reef, eight creatures to befriend, six reef patches to restore, real-time day and night. By day the reef is a sunlit cathedral of rock with whales and shafts of light; after dark lantern trees light up and great jellies drift in. The big scenery comes back to life as patches are restored. Past the Sunny shallows an old gate leads to Tidewick, a small sunken village with six lamps to light.
 
 ## How to play the prototype
 
@@ -26,6 +26,8 @@ Open `index.html` (a copy of `prototype/weefling.html`) in a modern browser (Chr
 
 Friendships grow over days. Each day a couple of friends have a small favour to ask (look for the bubble above their heads, or the list in the journal). Good, close and best friends share stories and a keepsake, which goes on the driftwood shelf by the front path. Nothing fades if you stay away.
 
+The old gate has three lamps, and one lights for each good friend. Once all three are lit it opens for good. In Tidewick, Wick the lamplighter waits beside the next dark lamp, colour comes back street by street, and two of your good friends come along on each visit. When every lamp is lit you can ring the bell on the hill.
+
 Progress saves in the browser on that device. Watch me play uses a separate demo reef, so it never touches your own progress.
 
 ### Install it on a phone
@@ -42,7 +44,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
-| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
+| `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `places.mjs` travels to Tidewick and back, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo

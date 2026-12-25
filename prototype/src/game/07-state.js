@@ -77,6 +77,7 @@ function makePortraits() {
       PORTRAITS[id] = shoot(m.root, 0.55, 0.25, 0.85);
     }
     for (const id of ORDER) PORTRAITS['gift-' + id] = shoot(buildTreasure(BONDS[id].gift.kind), 0.3, 0.4, 0.95); // their keepsakes
+    { const m = buildWick(); m.anim(1.2, { happy: 0, lit: 1 }); PORTRAITS.wick = shoot(m.root, 0.55, 0.25, 0.85); }
     r2.dispose(); r2.forceContextLoss && r2.forceContextLoss();
   } catch (e) { console.warn('portraits', e); }
 }

@@ -19,10 +19,10 @@ function cameraTick(dt, t) {
   camera.position.set(G.camTarget.x + Math.sin(G.camYaw) * cp * G.camDist, G.camTarget.y + sp * G.camDist, G.camTarget.z + Math.cos(G.camYaw) * cp * G.camDist);
   // if the diving bell is in the way, come in closer and look down over the diver instead of ending up inside it
   let clear = 1; const hy = home.g.position.y;
-  for (let s = 0.1; s < 1; s += 0.03) { tmpW.lerpVectors(G.camTarget, camera.position, s); if (tmpW.y < hy + 5 && Math.hypot(tmpW.x - HOME.x, tmpW.z - HOME.z) < lerp(3.9, 2.2, clamp((tmpW.y - hy) / 5, 0, 1))) { clear = Math.max(0.1, s - 0.06); break; } }
+  for (let s = 0.1; s < 1; s += 0.03) { tmpW.lerpVectors(G.camTarget, camera.position, s); if (tmpW.y < hy + 5 && Math.hypot(tmpW.x - HOME.x, tmpW.z - HOME.z) < lerp(3.9, 2.2, clamp((tmpW.y - hy) / 5, 0, 1)) || townBlocks(tmpW)) { clear = Math.max(0.1, s - 0.06); break; } }
   G.camClear = damp(G.camClear ?? 1, clear, clear < (G.camClear ?? 1) ? 9 : 2.5, dt);
   if (G.camClear < 0.995) { const up = (1 - G.camClear) * G.camDist * 0.6; camera.position.lerpVectors(G.camTarget, camera.position, G.camClear); camera.position.y += up; }
-  const r = Math.hypot(camera.position.x, camera.position.z); if (r > 36) { camera.position.x *= 36 / r; camera.position.z *= 36 / r; } // stay clear of the rock walls
+  const mx = midX(), r = Math.hypot(camera.position.x - mx, camera.position.z); if (r > 36) { camera.position.x = mx + (camera.position.x - mx) * 36 / r; camera.position.z *= 36 / r; } // stay clear of the rock walls
   const floor = groundH(camera.position.x, camera.position.z) + 0.7; if (camera.position.y < floor) camera.position.y = floor;
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.08; }
   tmpV.copy(G.camTarget); tmpV.y += lerp(2.05, 0, smooth(0.25, 0.9, G.camPitch)); camera.lookAt(tmpV); // a low camera looks up towards the light
@@ -75,6 +75,7 @@ function worldTick(dt, t) {
   // colour runs outwards from a restored patch, far past its edge and up the slopes
   PATCHES.forEach((p, i) => { const on = S.restored[p.id] || p.u.uSpread.value > 0.5, v = SEA.uRest.value; v[i] = on ? Math.min(70, v[i] + dt * 8) : 0; });
   giants.tick(dt, t);
+  placeTick(dt, t);
   // bottle bob, home chimney bubbles
   if (bottle.g.visible) { bottle.g.rotation.y = Math.sin(t * 0.6) * 0.3; bottle.halo.material.opacity = 0.45 + 0.25 * Math.sin(t * 2.4); }
   if (Math.random() < dt * 1.5) bubbles.emit(home.chimney.x, home.chimney.y, home.chimney.z, (Math.random() - 0.5) * 0.2, 0.5, (Math.random() - 0.5) * 0.2, WHITE, 0.12 + Math.random() * 0.12, 5, 1);

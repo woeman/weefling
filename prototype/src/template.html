@@ -63,6 +63,8 @@ body.touch #hop{display:grid}
 #watchpill{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);height:42px;padding:0 18px;display:none;align-items:center;gap:8px;font-size:15px}
 body.watching #watchpill{display:flex}
 body.watching #act,body.watching #hop{display:none}
+#veil{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .9s;background:radial-gradient(circle at 50% 45%,#fff3cf 0,#8fe0e6 26%,#1f8fa8 62%,#0b4a63 100%)}
+#veil.on{opacity:1}
 /* journal */
 .sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,20,32,.45)}
 .sheet.on{display:flex}
@@ -126,6 +128,7 @@ body.watching #act,body.watching #hop{display:none}
   <button id="hop" class="pill" aria-label="Hop">Hop</button>
   <button id="act" class="brass" aria-label="Action"><svg id="acticon" viewBox="0 0 24 24"></svg><span id="actlbl"></span></button>
 </div>
+<div id="veil"></div>
 <div id="stick"><b></b></div>
 <div id="toast" class="pill"></div>
 <div id="say"><b id="sayn"></b><span id="sayt"></span></div>
