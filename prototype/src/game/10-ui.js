@@ -33,17 +33,18 @@ function showDetail(id) {
 }
 
 // ---------------------------------------------------------------- game state
-const G = { mode: 'title', t: 0, camYaw: 0.6, camPitch: 0.62, camDist: 9.5, camTarget: new V3(), shake: 0 };
+const G = { mode: 'title', t: 0, camYaw: 0.6, camPitch: 0.26, camDist: 8.6, camTarget: new V3(), shake: 0 };
 const D = { pos: new V3(HOME.x, 0, HOME.z), vel: new V3(), yaw: 0, vy: 0, ground: true, mode: 'walk', modeT: 0, walkPh: 0, speed: 0, still: 0, breath: 2, wave: 0, tendPatch: null, introT: 0, kick: 0, lastFoot: 0 };
 const input = { k: {}, stick: new THREE.Vector2(), ai: new THREE.Vector2(), walkTo: null, pending: null };
 let current = null; // the thing the action button acts on
 
 function placeDiverAtHome() {
-  D.pos.copy(home.doorWorld); D.pos.y = groundH(D.pos.x, D.pos.z); D.vel.set(0, 0, 0); D.vy = 0;
-  D.yaw = Math.atan2(-HOME.x, -HOME.z); G.camYaw = D.yaw + PI; D.mode = 'walk';
+  D.pos.set(START.x, groundH(START.x, START.z), START.z); // out on the open sand, facing the big view
+  D.vel.set(0, 0, 0); D.vy = 0;
+  D.yaw = PI + 0.15; G.camYaw = 0; D.mode = 'walk';
 }
 function applyState() {
-  for (const p of PATCHES) { const on = !!S.restored[p.id]; p.u.uSpread.value = on ? p.r + 3 : 0; p.orb.visible = !on; p.spreadAnim = null; }
+  for (const [i, p] of PATCHES.entries()) { const on = !!S.restored[p.id]; p.u.uSpread.value = on ? p.r + 3 : 0; SEA.uRest.value[i] = on ? 70 : 0; p.orb.visible = !on; p.spreadAnim = null; }
   for (const id of ORDER) { const c = creatures[id]; c.present = !!(c.h.start || S.restored[c.h.patch]); c.arrive = null; c.pos.set(c.h.x + (Math.random() - 0.5), 0, c.h.z + (Math.random() - 0.5)); c.pos.y = groundH(c.pos.x, c.pos.z) + (c.h.y || 0.05); c.target.copy(c.pos); c.vis = c.present ? 1 : 0; }
   school.active = 18 + Object.keys(S.restored).length * 15;
   bottle.g.visible = S.bottle !== todayKey();

@@ -6,7 +6,7 @@ function buildHome() {
   const lg = new THREE.LatheGeometry(prof, 56); strip(lg);
   const cop = C('#c47a4d'), pat = C('#5fb3a1'), dk = C('#8a4f31');
   vcolor(lg, (c, x, y, z) => { const n = fbm(x * 0.9 + 3, z * 0.9 + y * 0.8); c.copy(cop).lerp(pat, smooth(0.5, 0.75, n) * 0.85).lerp(dk, smooth(0.7, 0, y) * 0.4); });
-  const bellM = std('#ffffff', { vc: true, phys: true, m: 0.6, r: 0.42, cc: 0.3, ck: 0.5 });
+  const bellM = std('#ffffff', { vc: true, phys: true, m: 0.6, r: 0.42, cc: 0.3, ck: 0.5, em: '#54301f' }); bellM.envMapIntensity = 2.2;
   const bell = mk(lg, bellM, 0, 0, 0, g); bell.receiveShadow = true;
   mk(new THREE.TorusGeometry(3.02, 0.14, 10, 56), M.brassDark, 0, 0.12, 0, g).rotation.x = PI / 2;
   mk(new THREE.TorusGeometry(2.46, 0.08, 8, 56), M.brassDark, 0, 1.6, 0, g, false).rotation.x = PI / 2;
@@ -54,7 +54,7 @@ function buildFish() {
   const tail = new THREE.SphereGeometry(0.07, 8, 6); tail.scale(0.15, 0.9, 0.6); tail.translate(0, 0, -0.15);
   const g = merge([body, tail]), top = C('#7fb8d8'), bel = C('#f2fbff'), str = C('#ffd34d');
   vcolor(g, (c, x, y, z) => { c.copy(bel).lerp(top, smooth(-0.02, 0.04, y)); if (Math.abs(y) < 0.014 && z > -0.1) c.copy(str); if (z < -0.12) c.copy(str); });
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 }); m.userData.near = true;
   causticify(m, { k: 0.4, key: 'fish', vBegin: `
     #ifdef USE_INSTANCING
       float fph = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.3;

@@ -15,6 +15,7 @@ if (!TEST) {
   renderPass = new RenderPass(scene, camera); composer.addPass(renderPass);
   bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.4, 0.6, 0.85); composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  buildPasses();
 }
 resize();
 function governor(dt) {
@@ -26,6 +27,7 @@ function governor(dt) {
 
 // ---------------------------------------------------------------- main loop
 let last = performance.now(), ready = false;
+learnSea(scene);
 applyTime(realHour());
 applyState();
 placeDiverAtHome();

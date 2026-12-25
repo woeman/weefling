@@ -23,6 +23,7 @@ function buildTerrain() {
       float rip = sin(vCWorld.x * 2.4 + sin(vCWorld.z * 0.6) * 2.2 + vCWorld.z * 0.7);
       diffuseColor.rgb *= 0.95 + 0.05 * rip;`]]
   });
+  m.userData.sand = true;
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh);
   return mesh;
 }
@@ -52,14 +53,7 @@ function buildRocks() {
   arc.computeVertexNormals(); strip(arc); arc.translate(ARCH.x, groundH(ARCH.x, ARCH.z) - 0.4, ARCH.z); parts.push(arc);
   colliders.push({ x: ARCH.x - 3.4, z: ARCH.z, r: 1.3 }, { x: ARCH.x + 3.4, z: ARCH.z, r: 1.3 });
   const g = merge(parts);
-  const stone = C('#879b98'), dark = C('#5d726f'), algae = C('#d27aa0'), green = C('#8fae6a');
-  vcolor(g, (c, x, y, z, nx, ny) => {
-    c.copy(dark).lerp(stone, smooth(-0.3, 0.8, ny));
-    const n = fbm(x * 0.6, z * 0.6 + y);
-    if (ny > 0.35) c.lerp(n > 0.55 ? algae : green, smooth(0.35, 0.9, ny) * smooth(0.42, 0.7, n) * 0.75);
-  });
-  const mesh = new THREE.Mesh(g, std(0xffffff, { vc: true, r: 0.85, ck: 0.7 }));
-  mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+  return g; // smoothed, coloured and planted in 03b-gardens.js
 }
 
 // ---------------------------------------------------------------- swaying plants (kelp and seagrass)
@@ -120,7 +114,7 @@ function buildPlants() {
   }
   const kelp = new THREE.InstancedMesh(kg, swayMaterial({ amp: '0.012', em: '#14260a' }), list.length);
   list.forEach(([x, z, s], i) => { d.position.set(x, groundH(x, z) - 0.1, z); d.rotation.set(0, R() * TAU, 0); d.scale.set(s, s * (0.85 + R() * 0.3), s); d.updateMatrix(); kelp.setMatrixAt(i, d.matrix); });
-  kelp.castShadow = true; scene.add(kelp);
+  kelp.castShadow = !PHONE; scene.add(kelp);
   const gg = grassGeo(), N = PHONE ? 700 : 1300, pts = [];
   let tries = 0;
   while (pts.length < N && tries++ < N * 8) {
@@ -134,6 +128,7 @@ function buildPlants() {
   const grass = new THREE.InstancedMesh(gg, swayMaterial({ amp: '0.35', em: '#0a2416' }), pts.length);
   pts.forEach(([x, z], i) => { const s = 0.7 + R() * 0.8; d.position.set(x, groundH(x, z) - 0.03, z); d.rotation.set(0, R() * TAU, 0); d.scale.set(s, s, s); d.updateMatrix(); grass.setMatrixAt(i, d.matrix); });
   grass.receiveShadow = true; scene.add(grass);
+  return grass;
 }
 
 // ---------------------------------------------------------------- coral patches (pale until tended)
@@ -255,7 +250,7 @@ function buildPatch(p) {
         diffuseColor.rgb *= mix(pale, vivid, vGrow);`],
       ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float pulse = 0.6 + 0.4 * sin(uTime * 1.4 + vCWorld.x * 1.3 + vCWorld.z * 0.9);
-        totalEmissiveRadiance += vivid * (vGrow * 1.25 + 0.04) * uNight * pulse;`]
+        totalEmissiveRadiance += vivid * (vGrow * 0.32 + 0.04) * uNight * pulse;`]
     ]
   });
   const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);

@@ -140,7 +140,7 @@ if (!TEST) {
   renderer = { render() {}, setSize() {}, setPixelRatio() {}, toneMappingExposure: 1, shadowMap: {}, domElement: canvas, compile() {} };
 }
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(PHONE ? 52 : 46, W / H, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(PHONE ? 58 : 52, W / H, 0.1, 500);
 scene.fog = new THREE.FogExp2('#2b9fb4', 0.021);
 makeTextures();
 
@@ -162,27 +162,7 @@ sun.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
 scene.add(sun, sun.target);
-const SUN_DIR = new V3(0.35, 1, 0.25).normalize();
+const SUN_DIR = new V3(0.42, 0.72, -0.62).normalize();
 
-// ---------------------------------------------------------------- water dome (sky)
-const domeU = { uTop: { value: C('#7fd6e6') }, uMid: { value: C('#2b9fb4') }, uDeep: { value: C('#0e4a66') }, uSun: { value: C('#fff4d6') }, uSunDir: { value: SUN_DIR.clone() }, uTime: U.time, uNight: U.night };
-const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
-  uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
-  vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uTime; uniform float uNight; varying vec3 vDir;
-  void main(){
-    vec3 d = normalize(vDir); float y = d.y;
-    vec3 col = mix(uMid, uDeep, smoothstep(0.02, -0.55, y));
-    col = mix(col, uTop, smoothstep(0.02, 0.85, y));
-    float w = smoothstep(0.5, 0.92, y);
-    vec2 p = d.xz / (y + 0.25) * 5.0;
-    float rip = sin(p.x * 1.7 + uTime * 0.6) * sin(p.y * 1.3 - uTime * 0.5) + 0.5 * sin((p.x + p.y) * 2.3 + uTime * 0.9);
-    col += w * (0.10 + 0.09 * rip) * uSun;
-    float s = max(dot(d, normalize(uSunDir)), 0.0);
-    col += uSun * pow(s, 10.0) * 0.32 * (1.0 - uNight * 0.5);
-    gl_FragColor = vec4(col, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`
-}));
-dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+// ---------------------------------------------------------------- the colours of the water, shared by the haze and the surface above
+const domeU = { uTop: { value: C('#7fd6e6') }, uMid: { value: C('#2b9fb4') }, uDeep: { value: C('#0e4a66') }, uSun: { value: C('#fff4d6') } };

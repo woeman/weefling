@@ -97,7 +97,7 @@ function friendshipTick(dt, t) {
     if (!f || f.t === 'tell') continue;
     const p = spotFor(id);
     if (f.t === 'find') {
-      let o = tr; if (!o) { o = treasures[id] = buildTreasure(f.kind); o.scale.setScalar(1.5); scene.add(o); }
+      let o = tr; if (!o) { o = treasures[id] = buildTreasure(f.kind); o.scale.setScalar(1.5); scene.add(o); learnSea(o); }
       o.visible = true; o.position.set(p.x, p.y + 0.1 + Math.sin(t * 1.7) * 0.05, p.z); o.rotation.y = t * 0.6;
       if (Math.random() < dt * 5) glow.emit(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.2, p.z + (Math.random() - 0.5) * 0.5, 0, 0.7, 0, C('#ffe6a0').multiplyScalar(1.5), 0.11, 2.6);
       if (Math.random() < dt * 0.9) bubbles.emit(p.x, p.y + 0.3, p.z, 0, 0.6, 0, WHITE, 0.16, 4, 1);
