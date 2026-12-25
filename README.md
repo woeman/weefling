@@ -43,6 +43,7 @@ Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu 
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
 | `prototype/test/` | Automated play-tests: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, and `shaders.mjs` checks the shaders |
+| `prototype/looks/` | Three trial looks (Cathedral, Lanterns, Storybook) laid over the real game, for choosing an art direction. `node prototype/looks/build-looks.mjs` builds `weefling-looks.html`. The live game does not load any of it |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo
