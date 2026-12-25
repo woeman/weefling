@@ -4,7 +4,9 @@ function makeMaterials() {
   M.brass = std('#d6a246', { phys: true, m: 0.92, r: 0.26, cc: 0.6, ck: 0.35 });
   M.brassDark = std('#a8752d', { phys: true, m: 0.9, r: 0.38, ck: 0.3 });
   M.copper = std('#c8784a', { phys: true, m: 0.85, r: 0.35, ck: 0.3 });
-  for (const m of [M.brass, M.brassDark, M.copper]) m.envMapIntensity = 2.4;
+  M.paint = std('#d6a246', { phys: true, m: 0.92, r: 0.26, cc: 0.6, ck: 0.35 }); // helmet and shoulder plate: the wardrobe repaints these
+  M.glove = std('#7a4e33', { phys: true, r: 0.6, cc: 0.2 }); // the diver's own leather
+  for (const m of [M.brass, M.brassDark, M.copper, M.paint]) m.envMapIntensity = 2.4;
   M.suit = std('#d6a964', { phys: true, r: 0.85, cc: 0.05, sheen: 0.6, ck: 0.5 });
   M.leather = std('#7a4e33', { phys: true, r: 0.6, cc: 0.2 });
   M.boot = std('#4d5862', { phys: true, m: 0.3, r: 0.5, cc: 0.4 });
@@ -24,16 +26,16 @@ function buildDiver() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const hips = new THREE.Group(); hips.position.y = 0.52; body.add(hips);
   const torso = mk(new THREE.CapsuleGeometry(0.32, 0.22, 8, 18), M.suit, 0, 0.3, 0, hips); torso.scale.set(1.05, 1, 0.92);
-  const belt = mk(new THREE.TorusGeometry(0.325, 0.045, 8, 28), M.leather, 0, 0.12, 0, hips); belt.rotation.x = PI / 2;
+  const belt = mk(new THREE.TorusGeometry(0.325, 0.045, 8, 28), M.glove, 0, 0.12, 0, hips); belt.rotation.x = PI / 2;
   mk(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 14), M.brass, 0, 0.12, 0.33, hips).rotation.x = PI / 2;
   // corselet (shoulder plate) with rivets
-  const cors = mk(new THREE.SphereGeometry(0.47, 30, 16, 0, TAU, 0, PI * 0.5), M.brass, 0, 0.56, 0, hips); cors.scale.set(1, 0.5, 0.94);
+  const cors = mk(new THREE.SphereGeometry(0.47, 30, 16, 0, TAU, 0, PI * 0.5), M.paint, 0, 0.56, 0, hips); cors.scale.set(1, 0.5, 0.94);
   const rivets = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; rivets.push(sph(0.022, Math.cos(a) * 0.44, 0.6, Math.sin(a) * 0.41, 1, 1, 1, 6, 4)); }
   mk(merge(rivets), M.brassDark, 0, 0, 0, hips, false);
   for (const [x, z] of [[0.3, 0.28], [-0.3, 0.28], [0.3, -0.28], [-0.3, -0.28]]) { const wn = mk(new THREE.BoxGeometry(0.1, 0.035, 0.035), M.brassDark, x, 0.66, z, hips, false); wn.rotation.y = Math.atan2(x, z) + PI / 2; }
   // helmet
   const head = new THREE.Group(); head.position.y = 0.98; hips.add(head);
-  mk(new THREE.SphereGeometry(0.5, 44, 30), M.brass, 0, 0, 0, head);
+  mk(new THREE.SphereGeometry(0.5, 44, 30), M.paint, 0, 0, 0, head);
   mk(new THREE.TorusGeometry(0.36, 0.05, 10, 36), M.brassDark, 0, -0.33, 0, head, false).rotation.x = PI / 2;
   // face behind the front porthole
   const face = new THREE.Group(); face.position.set(0, 0.0, 0.43); head.add(face);
@@ -64,15 +66,15 @@ function buildDiver() {
   const tank = mk(new THREE.CapsuleGeometry(0.12, 0.3, 6, 14), M.copper, 0, 0.36, -0.36, hips);
   mk(new THREE.TorusGeometry(0.12, 0.018, 6, 18), M.brassDark, 0, 0.47, -0.36, hips, false).rotation.x = PI / 2;
   const hose = tubeVar([new V3(0, 1.08, -0.58), new V3(0, 1.0, -0.72), new V3(0.05, 0.82, -0.7), new V3(0.02, 0.68, -0.5)], () => 0.035, 8);
-  mk(hose, M.leather, 0, 0, 0, hips, false);
+  mk(hose, M.glove, 0, 0, 0, hips, false);
   // arms and legs
   const arms = [], legs = [];
   for (const sx of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(sx * 0.4, 0.46, 0); hips.add(sh);
     const ua = mk(new THREE.CapsuleGeometry(0.12, 0.22, 6, 12), M.suit, 0, -0.2, 0, sh); ua.rotation.z = sx * 0.12;
     mk(new THREE.TorusGeometry(0.1, 0.03, 8, 18), M.brass, sx * 0.04, -0.37, 0, sh, false).rotation.x = PI / 2;
-    const glove = mk(new THREE.SphereGeometry(0.115, 16, 12), M.leather, sx * 0.04, -0.47, 0.02, sh); glove.scale.set(0.9, 1, 1);
-    mk(new THREE.SphereGeometry(0.05, 10, 8), M.leather, sx * -0.04, -0.44, 0.09, sh, false);
+    const glove = mk(new THREE.SphereGeometry(0.115, 16, 12), M.glove, sx * 0.04, -0.47, 0.02, sh); glove.scale.set(0.9, 1, 1);
+    mk(new THREE.SphereGeometry(0.05, 10, 8), M.glove, sx * -0.04, -0.44, 0.09, sh, false);
     arms.push(sh);
     const hp = new THREE.Group(); hp.position.set(sx * 0.16, 0.02, 0); hips.add(hp);
     mk(new THREE.CapsuleGeometry(0.135, 0.18, 6, 12), M.suit, 0, -0.2, 0, hp);

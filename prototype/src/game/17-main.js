@@ -59,4 +59,4 @@ if (hot && hot.ready) hot.ready(d => { if (d && d.save && d.save.v === 1) { main
 else boot();
 
 // exposed for the automated play-test
-globalThis.__weefling = { G, D, S: () => S, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek, colliders, finds, chatKind, levelOf, bond, BONDS, ORDER, home, shelf, AU, music, sfx, speak, voice };
+globalThis.__weefling = { G, D, S: () => S, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek, colliders, finds, chatKind, levelOf, bond, BONDS, ORDER, home, shelf, AU, music, sfx, speak, voice, studio, diver, openStudio, closeStudio, wear, look, POSES, setPose };
