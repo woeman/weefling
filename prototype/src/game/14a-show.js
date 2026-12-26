@@ -141,7 +141,7 @@ const past = (target, o = {}) => mkShot(o, function (dt) {
 // stands still (or creeps) while the diver goes by
 const tripod = (x, z, h, o = {}) => mkShot(o, function (dt) {
   const at = o.at ? (typeof o.at === 'function' ? o.at() : o.at) : headOf(o.who || D); if (this.fresh) {
-    this.eye = at.clone(); const mx = midX(), y = groundH(mx + x, z) + h; _q.set(mx + x, y, z); const from = headOf(o.who || D);
+    this.eye = at.clone(); const mx = midX(), y = groundH(mx + x, z) + h; _q.set(mx + x, y, z); const from = o.to ? o.to.clone().setY(groundH(o.to.x, o.to.z) + 1.1) : headOf(o.who || D); // to: where the diver is heading
     if (!o.at && clearTo(from, _q) < 0.97 || solidAt(_q.x, y, _q.z)) { const L = Math.hypot(_q.x - from.x, z - from.z), w = openYaw(Math.atan2(_q.x - from.x, z - from.z), Math.atan2(y - from.y, L), L, [from]); x = from.x - mx + Math.sin(w) * L; z = from.z + Math.cos(w) * L; }
   }
   this.eye.lerp(at, 1 - Math.exp(-(o.stick ?? 1.8) * dt));
