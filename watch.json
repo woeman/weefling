@@ -1,0 +1,125 @@
+{
+  "game": "weefling",
+  "styles": [
+    {
+      "id": "roam",
+      "title": "First light to last",
+      "seconds": 960,
+      "chapters": [
+        {
+          "title": "First light",
+          "seconds": 97
+        },
+        {
+          "title": "One patch at a time",
+          "seconds": 42
+        },
+        {
+          "title": "Turtle shelf",
+          "seconds": 76
+        },
+        {
+          "title": "Under the arch",
+          "seconds": 66
+        },
+        {
+          "title": "The blue deep",
+          "seconds": 77
+        },
+        {
+          "title": "The quiet side",
+          "seconds": 75
+        },
+        {
+          "title": "The pebble garden",
+          "seconds": 79
+        },
+        {
+          "title": "Golden hour",
+          "seconds": 70
+        },
+        {
+          "title": "Through the old gate",
+          "seconds": 95
+        },
+        {
+          "title": "Tidewick wakes",
+          "seconds": 87
+        },
+        {
+          "title": "Making it home",
+          "seconds": 60
+        },
+        {
+          "title": "Lantern hollow",
+          "seconds": 67
+        },
+        {
+          "title": "Under the great jellies",
+          "seconds": 69
+        }
+      ]
+    },
+    {
+      "id": "dark",
+      "title": "After dark",
+      "seconds": 231,
+      "chapters": [
+        {
+          "title": "Lamps on",
+          "seconds": 55
+        },
+        {
+          "title": "Slow water",
+          "seconds": 65
+        },
+        {
+          "title": "The lamplit village",
+          "seconds": 61
+        },
+        {
+          "title": "Until morning",
+          "seconds": 50
+        }
+      ]
+    },
+    {
+      "id": "bloom",
+      "title": "Bringing it back",
+      "seconds": 145,
+      "chapters": [
+        {
+          "title": "Pale water",
+          "seconds": 50
+        },
+        {
+          "title": "Colour runs",
+          "seconds": 41
+        },
+        {
+          "title": "All of it",
+          "seconds": 54
+        }
+      ]
+    },
+    {
+      "id": "postcards",
+      "title": "Postcards",
+      "seconds": 126,
+      "chapters": [
+        {
+          "title": "Morning post",
+          "seconds": 38
+        },
+        {
+          "title": "Afternoon post",
+          "seconds": 46
+        },
+        {
+          "title": "Night post",
+          "seconds": 42
+        }
+      ]
+    }
+  ]
+}

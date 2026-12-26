@@ -82,7 +82,7 @@ function openYaw(yaw, el, dist, points, was) { // the nearest angle to the one a
 }
 // stands there, or as near round to it as leaves the view open: leans aside early rather than ending up in a rock
 function standClear(s, pivot, yaw, el, dist, dt) {
-  s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
+  s.pv = pivot; s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
   if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); if (clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1) s.wd = angDiff(yaw, openYaw(yaw + s.wd * 0.5, el, dist, [pivot])); }
   s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); stand(s.pos, pivot, yaw + s.dg, el, dist);
 }
@@ -110,7 +110,9 @@ const pair = (a, b, o = {}) => mkShot({ fov: 38, ...o }, function (dt) {
 // close on a face
 const face = (c, o = {}) => mkShot({ fov: 30, solo: true, ...o }, function (dt) {
   const at = headOf(c), cy = c === D ? D.yaw : c.yaw, dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.35 : 1), el = o.el ?? 0.03;
-  if (this.fresh) { this.yaw = openYaw(cy + (o.az ?? 0.45), el, dist, [at]); this.eye = at.clone(); this.rel = angDiff(cy, this.yaw); }
+  if (this.fresh) { const dy = Math.atan2(D.pos.x - at.x, D.pos.z - at.z), dd = Math.hypot(D.pos.x - at.x, D.pos.z - at.z); let y = cy + (o.az ?? 0.45);
+    if (c !== D && dd < dist + 1.6) { const g = angDiff(dy, y), need = 0.75 + 0.5 * clamp(1.5 - dd, 0, 1); if (Math.abs(g) < need) y = dy + need * (g < 0 ? -1 : 1); } // never from behind the diver's back
+    this.yaw = openYaw(y, el, dist, [at]); if (Math.abs(angDiff(dy, this.yaw)) < 0.5 && c !== D) this.yaw = y; this.eye = at.clone(); this.rel = angDiff(cy, this.yaw); }
   const want = cy + this.rel; this.yaw = dampAng(this.yaw, want, 0.5, dt); this.rel += (o.drift ?? -0.04) * dt; this.eye.lerp(at, 1 - Math.exp(-(o.stick ?? 3) * dt));
   this.at.copy(this.eye); this.at.y += o.up ?? 0; standClear(this, this.at, this.yaw, el, dist - Math.min(dist * 0.22, this.age * (o.push ?? 0.05)), dt);
 });
@@ -120,7 +122,8 @@ const past = (target, o = {}) => mkShot(o, function (dt) {
   if (this.fresh) { this.yaw = openYaw(Math.atan2(-dx, -dz) + (o.az ?? 0.3), o.el ?? 0.02, (o.dist ?? 3.4) * wide(), [d]); this.eye = d.clone(); this.T = T.clone(); this.off = angDiff(Math.atan2(-dx, -dz), this.yaw); }
   this.T.lerp(T, 1 - Math.exp(-2 * dt)); this.off += (o.drift ?? 0.012) * dt; this.yaw = dampAng(this.yaw, Math.atan2(this.eye.x - this.T.x, this.eye.z - this.T.z) + this.off, 0.8, dt); this.eye.lerp(d, 1 - Math.exp(-2.4 * dt));
   standClear(this, this.eye, this.yaw, o.el ?? 0.02, ((o.dist ?? 3.4) + (o.pull ?? 0) * this.age) * wide(), dt);
-  _p.subVectors(this.eye, this.pos).normalize(); _q.subVectors(this.T, this.pos).normalize(); _p.lerp(_q, o.mix ?? 0.5).normalize(); this.at.copy(this.pos).addScaledVector(_p, 6);
+  _p.subVectors(this.eye, this.pos).normalize(); _q.subVectors(this.T, this.pos).normalize(); { const far = _p.angleTo(_q), most = this.fov * PI / 180 * (o.edge ?? 0.31); _p.lerp(_q, far > 0.01 ? Math.min(o.mix ?? 0.5, most / far) : 0).normalize(); } // the diver stays in the picture
+  this.at.copy(this.pos).addScaledVector(_p, 6);
 });
 // stands still (or creeps) while the diver goes by
 const tripod = (x, z, h, o = {}) => mkShot(o, function (dt) {
@@ -158,7 +161,7 @@ function showCamera(dt, t) {
     fov = lerp(f.fov, fov, k); tx = lerp(f.tx, tx, k); ty = lerp(f.ty, ty, k); if (cine.k >= 1) cine.from = null;
   }
   if (!s.o.free) { // something in between: come in closer, gently
-    const c = clearTo(_pa, _pp, 0.9); cine.clear = c < cine.clear ? damp(cine.clear, c, s.age < 0.1 ? 1e3 : 5, dt) : damp(cine.clear, c, 0.9, dt); if (cine.clear < 0.99) _pp.lerpVectors(_pa, _pp, Math.max(0.22, 1.25 / Math.max(1.25, _pp.distanceTo(_pa)), cine.clear));
+    const pv = s.pv || _pa, c = clearTo(pv, _pp, 0.9); cine.clear = c < cine.clear ? damp(cine.clear, c, s.age < 0.1 ? 1e3 : 5, dt) : damp(cine.clear, c, 0.9, dt); if (cine.clear < 0.99) { const k = Math.max(0.22, 1.25 / Math.max(1.25, _pp.distanceTo(pv)), cine.clear), dx = (pv.x - _pp.x) * (1 - k), dy = (pv.y - _pp.y) * (1 - k), dz = (pv.z - _pp.z) * (1 - k); _pp.x += dx; _pp.y += dy; _pp.z += dz; if (s.pv && s.pv !== _pa) { _pa.x += dx; _pa.y += dy; _pa.z += dz; } }
   }
   const mx = midX(), r = Math.hypot(_pp.x - mx, _pp.z), lim = 40; if (r > lim) { _pp.x = mx + (_pp.x - mx) * lim / r; _pp.z *= lim / r; }
   _pp.y = Math.max(_pp.y, groundH(_pp.x, _pp.z) + 0.3);
@@ -168,7 +171,8 @@ function showCamera(dt, t) {
   const half = Math.tan(fov * PI / 360); if (PORTRAIT()) tx *= 0.35; if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
-  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = 4.5 + nightNow * 2; // the carried light stays with the diver
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.12; // the carried light stays with the diver
+  if (place.at === 'reef' && diver.root.visible) partGrass(s.age < 0.1 ? 0 : dt, true); // seagrass right in front of the lens lies down
   lensTick(dt, s);
 }
 
@@ -225,7 +229,9 @@ const also = g => { show.side.push(g); };
 const hours = function* (to, s) { const a = watch.hour; let t = 0; while (t < s) { t += yield; watch.hour = lerp(a, to, Math.min(1, t / s)); } };
 
 // ---- a reef for each chapter to happen on. It is the demo state, never the player's own
+const standGrass = () => { if (tufts.base) { grass.instanceMatrix.array.set(tufts.base); grass.instanceMatrix.needsUpdate = true; tufts.base = null; } };
 function demoReef(o = {}) {
+  standGrass();
   S = fresh(); S.bottle = o.bottle ? '' : todayKey(); S.wish = { day: todayKey(), ids: [], done: ORDER.slice() };
   for (const id of o.patches || []) S.restored[id] = true;
   const pals = o.friends || ORDER; for (const id of pals) { S.friends[id] = true; S.bond[id] = { p: 1, day: todayKey(), lv: 1, n: 0, h: 0 }; }
@@ -233,8 +239,8 @@ function demoReef(o = {}) {
   for (const id of o.unmet || []) delete S.friends[id];
   if (o.town) S.town = { lamps: Object.fromEntries((o.lamps || []).map(id => [id, true])), met: o.met ?? true, seen: true, told: true };
   else S.town = { lamps: {}, met: false, seen: !!o.seen, told: true };
-  Object.assign(look, LOOK0, o.look); wear(); demoI = 99; watch.hour = o.hour ?? 10; pose(null); show.poseK = 0; show.slow = o.slow ?? 0.74; cine.sway = o.sway ?? 1;
-  applyState(); tideObjs.forEach(q => { q.skip = false; }); if (o.decor) { for (const [k, x, z, a] of o.decor) { const [u, v] = atHome(x, z); kit().deco.push([k, u, v, home.g.rotation.y + (a || 0)]); } } if (o.bell) Object.assign(kit().bell, o.bell); standAll(); dressBell();
+  Object.assign(look, LOOK0, o.look); wear(); demoI = 99; watch.hour = o.hour ?? 10; pose(null); show.poseK = 0; show.slow = o.slow ?? 0.68; cine.sway = o.sway ?? 1;
+  applyState(); tideObjs.forEach(q => { q.skip = false; }); if (o.decor) { for (const [k, x, z, a] of o.decor) { const [u, v] = atHome(x, z); kit().deco.push([k, u, v, home.g.rotation.y + (a || 0)]); } } if (o.bell) Object.assign(kit().bell, o.bell); standAll(); dressBell(); if ((o.decor || []).length !== VOX.decor) { VOX.decor = (o.decor || []).length; VOX.maps.reef = null; }
   for (const id of ORDER) { const c = creatures[id]; c.timer = Math.random() * 2; c.happy = 0; c.puffed = 0; c.vel.set(0, 0, 0); }
   if (o.town) swapPlace('town'); placeDiverAtHome(); input.ai.set(0, 0); walk.warm = false;
 }
@@ -243,7 +249,7 @@ function demoReef(o = {}) {
 function showTick(dt) {
   yieldDt = dt; show.t = (show.t || 0) + dt; input.ai.set(0, 0); if (!WK.tv && padPressed()) { stopWatch(); return; }
   for (let i = show.side.length - 1; i >= 0; i--) if (show.side[i].next(dt).done) show.side.splice(i, 1);
-  if (show.main) { try { if (show.main.next(dt).done) show.main = null; } catch (e) { console.error(e); show.main = null; WK.failed && WK.failed(e.message); } }
+  if (show.main) { try { if (show.main.next(dt).done) show.main = null; } catch (e) { console.error(e); show.main = null; show.failed = e; WK.failed && WK.failed(e.message); } }
   cardsTick(dt);
   const f = $('wkFade'), sy = $('wkSay'); if (!f) return;
   if (show.fade !== show.fadeTo) { show.fade = show.fade < show.fadeTo ? Math.min(show.fadeTo, show.fade + dt * show.fadeRate) : Math.max(show.fadeTo, show.fade - dt * show.fadeRate); f.style.opacity = smooth(0, 1, show.fade); }
@@ -264,13 +270,13 @@ function* runShow(P, only) {
   WK.ended && WK.ended(); show.held = true; for (;;) yield; // hold the last picture, still breathing
 }
 function startShow(id, only = null) {
-  const P = PROGRAMMES[id]; show.on = true; watch.on = true; show.style = id; show.keep = { ...look }; show.fade = show.fadeTo = 1; show.side.length = 0; show.log.length = 0; show.held = false; cine.shot = null; buildLens();
+  const P = PROGRAMMES[id]; show.on = true; watch.on = true; show.style = id; if (!show.keep) show.keep = { ...look }; show.fade = show.fadeTo = 1; show.side.length = 0; show.log.length = 0; show.held = false; cine.shot = null; buildLens();
   G.mode = 'play'; $('title').classList.add('gone'); document.body.classList.add('watching', 'show'); closeAll();
   const f = $('wkFade'), s = $('wkSay'); if (f) { f.style.transition = 'none'; f.style.opacity = 1; } if (s) s.style.transition = 'none';
   show.main = runShow(P, only !== null && P.chapters[only] ? only : null);
 }
 function endShow() { // the viewer has taken over
-  show.on = false; show.main = null; if (lens) lens.enabled = false; fill.intensity = 9; show.side.length = 0; Object.assign(look, show.keep); wear(); clearCards(true); cine.shot = null; show.pose = null; show.poseK = 0; studio.joint = null; watch.wait = 0; WK.on = false; WK.leave && WK.leave();
+  show.on = false; show.main = null; if (lens) lens.enabled = false; fill.intensity = 9; show.side.length = 0; Object.assign(look, show.keep); show.keep = null; wear(); standGrass(); clearCards(true); cine.shot = null; show.pose = null; show.poseK = 0; studio.joint = null; watch.wait = 0; WK.on = false; WK.leave && WK.leave();
   document.body.classList.remove('show'); $('hud').classList.add('on'); camera.fov = PHONE ? 58 : 52; resize(); setTimeout(() => { makePortraits(); renderJournal(); }, 60);
 }
 function openingShow() { // called once the reef is built, if the address asks for it

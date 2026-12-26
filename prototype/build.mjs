@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { joinGame } from './join.mjs';
 const src = new URL('./src/', import.meta.url);
 const html = readFileSync(new URL('template.html', src), 'utf8');
-const js = joinGame().replace(/\nglobalThis\.__weefling[^\n]*\n?$/, '\n');
+let js = joinGame().replace(/\nglobalThis\.__weefling[^\n]*\n?$/, '\n');
+let list = 'null'; try { list = JSON.stringify(JSON.parse(readFileSync(new URL('../watch.json', import.meta.url), 'utf8'))); } catch { /* not measured yet */ }
+js = js.replace('const WATCH_LIST = null;', () => 'const WATCH_LIST = ' + list + ';');
 if (js.includes('</script')) throw new Error('script tag inside the game code');
 const kit = readFileSync(new URL('watch-kit.js', src), 'utf8');
 const out = html.replace('/*WATCHKIT*/', () => kit).replace('/*GAME*/', () => js);

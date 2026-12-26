@@ -6,8 +6,8 @@ function* bring(id, i) {
   yield* walk(new V3(p.x, 0, p.z), { r: p.r - 0.5, k: 0.95, hop: 0.14, most: 20 });
   shot(pair(D, { pos: pt(p.x, 1.3, p.z) }, { dist: 5.4, fov: 38, mix: 0.45, soft: 0.35, drift: 0.06 })); yield* sec(0.7); const a = nearestAction(); if (a && a.type === 'tend' && a.p === p) doAction(a); else startTend(p);
   yield* sec(1.75); shot(orbit(() => pt(p.x, 0.9, p.z), { az: out + 0.7, dist: 6.2, pull: 0.75, el: 0.1, rise: 0.03, drift: 0.08, fov: 46, soft: 0.1 }), 1.2);
-  yield* until(() => c.arrive, 7); if (!c.arrive) return;
-  shot(tripod(p.x + Math.sin(out) * 5.5 - midX(), p.z + Math.cos(out) * 5.5, 0.6, { fov: 46, at: () => headOf(c), stick: 3.2, up: -0.2 })); yield* lookAt(c, 2.6);
+  yield* until(() => c.arrive, 10); if (!c.arrive) return;
+  shot(past(c, { dist: 4.2, el: -0.02, mix: 0.6, fov: 50, az: i % 2 ? 0.35 : -0.35, soft: 0.15 })); yield* lookAt(c, 2.6);
   yield* until(() => !c.arrive || c.arrive.t > 0.6, 5); shot(pair(D, c, { dist: 4, fov: 38 }), 1.8); yield* until(() => !c.arrive, 5);
   yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12 })); yield* sec(2.8);
 }
@@ -30,19 +30,19 @@ function* allOfIt() {
 }
 
 // After dark: slow, close and glowing.
-const NIGHT = { patches: ALL6, slow: 0.52, sway: 1.5, look: { suit: 'navy', helmet: 'pearl', top: 'star' } };
+const NIGHT = { patches: ALL6, slow: 0.52, sway: 1.5, look: { suit: 'navy', helmet: 'brass', top: 'star' } };
 function* lampsOn() {
   demoReef({ ...NIGHT, hour: 19.1, decor: YARD, bell: BELLE }); settleIn(); const [hx, hz] = atHome(0.6, 9.6); putDiver(hx, hz, home.g.rotation.y); putCreature('ember', hx + 1, hz + 0.6);
   shot(fly([[hx + 5.5, 2.6, hz + 6], [hx + 3.6, 1.7, hz + 4.6], [hx + 1.8, 1.1, hz + 3.4]], [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
-  shot(face(D, { az: 0.35, soft: 0.8 }), 3); yield* sec(4.5); hello(cr('ember')); yield* lookAt(cr('ember'), 1.6); shot(pair(D, cr('ember'), { dist: 2.8, fov: 32, soft: 0.8 }), 2.5); yield* sec(4);
-  shot(follow({ dist: 3.4, az: 0.85, el: -0.02, tx: -0.15, fov: 40, soft: 0.7 })); yield* during(path([[hx - 3, hz + 3.4], [-3, 19.6], [-6.2, 19]], { k: 0.8 }), [[7, () => shot(ahead({ d: 5, h: 0.35, up: 0.3, fov: 42, soft: 0.6 }))], [15, () => shot(follow({ dist: 4, az: -0.7, el: 0, up: 0.4, tx: 0.13, fov: 44 }))]]);
+  shot(face(D, { az: 0.35, soft: 0.8 }), 3); yield* sec(4.5); hello(cr('ember')); yield* lookAt(cr('ember'), 1.6); shot(pair(D, cr('ember'), { dist: 3.4, fov: 34, soft: 0.7 }), 2.5); yield* sec(4);
+  shot(follow({ dist: 3.8, az: -0.85, el: -0.02, tx: 0.15, fov: 42, soft: 0.7 })); yield* during(path([[hx - 3, hz + 3.4], [-3, 19.6], [-6.2, 19]], { k: 0.8 }), [[7, () => shot(ahead({ d: 5, h: 0.35, up: 0.3, fov: 42, soft: 0.6 }))], [15, () => shot(follow({ dist: 4.4, az: -0.5, el: 0, up: 0.5, tx: 0.13, fov: 46 }))]]);
   shot(past(cr('lumen'), { dist: 2.8, el: -0.06, mix: 0.55, fov: 44 }), 3); yield* walk(new V3(-7, 0, 17.4), { r: 0.6, k: 0.6 }); yield* lookAt(cr('lumen'), 2); hello(cr('lumen'));
   shot(orbit(() => headOf(D).setY(D.pos.y + 1.9), { dist: 3.8, el: -0.16, drift: 0.1, fov: 54 }), 4); yield* sec(11);
   shot(face(cr('lumen'), { az: 0.6, el: -0.1, drift: 0.07, soft: 0.8 })); yield* sec(7);
 }
 function* slowWater() {
   demoReef({ ...NIGHT, hour: 22 }); whaleAt(-2.3); settleIn(); putDiver(1, -14, PI);
-  const J = i => () => new V3(JELLIES[i].x + Math.sin(G.t * 0.05 + JELLIES[i].x + JELLIES[i].z) * 4, JELLIES[i].y - 2, JELLIES[i].z + Math.cos(G.t * 0.04 + JELLIES[i].x + JELLIES[i].z) * 4);
+  const J = jellyAt;
   shot(fly([[-4, 13, -12], [-2, 12, -17], [2, 9, -19], [2, 3, -13]], [[-9, 13, -29], [3, 12, -33], [6, 8, -30], [2, 1.5, -19]], 20, { fov: 50, soft: 0.15 })); yield; also(hours(23.6, 70)); yield* sec(9); yield* path([[1.6, -18]], { k: 0.7 }); yield* sec(2);
   shot(past(J(1), { dist: 3.4, el: -0.1, mix: 0.5, fov: 56, tx: -0.1 })); yield* sec(8);
   shot(past(whale, { dist: 3.6, el: -0.06, mix: 0.55, fov: 54, az: -0.3 })); yield* lookAt({ get pos() { return whale(); } }, 9);
@@ -55,8 +55,8 @@ function* lampVillage() {
   shot(orbit(() => pt(0, 2, 0), { dist: 9, el: 0.03, drift: 0.06, fov: 42, az: 0.8, soft: 0.3 })); yield* path([[-1.4, 5.4]], { k: 0.8 }); yield* sec(6);
   const k = town.crabs[1] || town.crabs[0], kp = () => new V3(TOWN_X + k.x, townH(k.x, k.z) + 0.25, k.z); shot(orbit(kp, { dist: 1.9, el: 0.12, drift: 0.05, fov: 30, soft: 0.9 })); yield* sec(6.5);
   yield* cutTo(() => { putDiver(11.6, 1.6, 1.2); shot(follow({ dist: 4.4, az: -0.6, el: 0.0, up: 0.6, tx: 0.14, fov: 46 })); }, 0.8); yield* path([[15, 3.2]], { k: 0.8 }); shot(past(() => { const b = town.boats[0].m; return b.getWorldPosition(new V3()); }, { dist: 3.4, el: -0.08, mix: 0.6, fov: 50 }), 3); yield* sec(8);
-  yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 4.4, el: -0.14, drift: 0.08, fov: 46 })); yield* sec(6);
-  shot(fly([[2.6, 4.6, -22], [2, 6.4, -21], [0, 10, -21]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
+  yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 4.8, el: -0.14, drift: 0.08, fov: 48, solo: true })); yield* sec(6);
+  shot(fly([[4.4, 4, -17.4], [3.6, 6.4, -18.6], [0, 9, -21]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1, free: true })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
 }
 function* tillMorning() {
   demoReef({ ...NIGHT, hour: 23.4, decor: YARD, bell: BELLE }); whaleAt(-2.5); settleIn(); putDiver(-1, -4.5, PI); putCreature('ember', 0, -4);
@@ -79,12 +79,12 @@ function snapCard() { // what is on the screen right now, printed
 function cardsTick(dt) {
   for (let i = cards.live.length - 1; i >= 0; i--) {
     const c = cards.live[i]; c.t += dt; if (c.pile) continue;
-    const full = W / c.w, small = (PORTRAIT() ? 0.8 : 0.56) * Math.min(W / (c.w + 2 * c.m), H / (c.h + 2 * c.m)), k = smooth(0.25, 1.5, c.t), go = smooth(3.6, 4.6, c.t) ** 1.4, s = lerp(full, small, k), a = c.tilt * k + go * 0.25 * Math.sign(c.tilt);
+    const full = W / c.w, small = (PORTRAIT() ? 0.8 : 0.56) * Math.min(W / (c.w + 2 * c.m), H / (c.h + 2 * c.m)), k = smooth(0.25, 1.5, c.t), go = smooth(4.4, 5.5, c.t) ** 1.4, s = lerp(full, small, k), a = c.tilt * k + go * 0.25 * Math.sign(c.tilt);
     c.el.style.transform = `translate(-50%,-50%) translate(${(go * W * 0.5 * Math.sign(c.tilt)).toFixed(1)}px,${(go * H * 1.05).toFixed(1)}px) rotate(${a.toFixed(4)}rad) scale(${s.toFixed(4)})`;
-    c.el.style.opacity = 1; if (c.t > 4.7) { c.el.remove?.(); cards.live.splice(i, 1); }
+    c.el.style.opacity = 1; if (c.t > 5.6) { c.el.remove?.(); cards.live.splice(i, 1); }
   }
 }
-const cardOver = () => sec(3.7);
+const cardOver = () => sec(5);
 function* layOut() { // at the end, everything that was posted, laid out over the water
   const L = cards.kept.filter(c => c.small), n = L.length; if (!n) { yield* sec(6); return; }
   const cols = PORTRAIT() ? (n > 6 ? 3 : 2) : n <= 4 ? n : n <= 8 ? 4 : 5, rows = Math.ceil(n / cols), cw = W * 0.92 / cols, ch = H * (rows > 1 ? 0.92 : 0.7) / rows;
@@ -98,7 +98,7 @@ function* postcard(o) {
   Object.assign(look, LOOK0, o.look); wear(); if (o.hour) watch.hour = o.hour; frame.h = -1;
   o.set && o.set(); putDiver(o.from[0], o.from[1], o.face); const aim = shot(o.shot()); settleIn();
   yield* walk(new V3(midX() + o.at[0], 0, o.at[1]), { r: 0.35, k: 0.75, most: 5 }); if (o.oops) yield* o.oops();
-  pose(o.pose, o.yaw); yield* sec(1.5); o.smile && o.smile(); yield* sec(o.hold ?? 1.7); aim.o.soft = o.soft ?? aim.o.soft; snapCard(); const f = $('shoot'); void f;
+  pose(o.pose, o.yaw); yield* sec(1.8); o.smile && o.smile(); yield* sec(o.hold ?? 2.8); aim.o.soft = o.soft ?? aim.o.soft; snapCard(); const f = $('shoot'); void f;
 }
 const POSTCARDS = {
   home: { hour: 7.4, look: { helmet: 'brass', suit: 'canvas', top: 'flower' }, get from() { return atHome(2.6, 10.6); }, get at() { return atHome(1.6, 9.2); }, pose: 'wave', shot: () => past(() => new V3(HOME.x, 2.6, HOME.z), { dist: 4.4, el: 0.03, mix: 0.45, fov: 42, tx: 0, az: -0.35 }) },
