@@ -46,8 +46,9 @@ function clearTo(a, b, skip = 0.7) { // how much of the way from a to b is open 
   return 1;
 }
 
+let _trees = null; const smallTrees = () => _trees || (_trees = colliders.filter(c => c.r === 0.35 && c.x < 200)); // the little lantern trees hang their lights at lens height
 function clutter(a, b) { // coral and branches in the way, worst when they are close to the lens. 0 to 1
-  const L = a.distanceTo(b); let c = 0; for (let d = 1.1; d < L + 0.2; d += 0.4) { _l.lerpVectors(a, b, d / L); if (solidAt(_l.x, _l.y, _l.z) === 2) c += L - d < 1.7 ? 0.8 : L - d < 3 ? 0.4 : 0.18; if (L - d < 3 && place.at === 'reef' && KELP_GROVES.some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < k.r)) c += 0.2; } return Math.min(1.5, c);
+  const L = a.distanceTo(b); let c = 0; for (let d = 1.1; d < L + 0.2; d += 0.4) { _l.lerpVectors(a, b, d / L); if (solidAt(_l.x, _l.y, _l.z) === 2) c += L - d < 1.7 ? 0.8 : L - d < 3 ? 0.4 : 0.18; if (L - d < 3 && place.at === 'reef' && KELP_GROVES.some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < k.r)) c += 0.2; if (L - d < 3 && place.at === 'reef' && smallTrees().some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < 1.7)) c += 0.4; } return Math.min(1.5, c);
 }
 
 // ---- the camera: each shot says where to stand and what to look at; changing shots either glides across or cuts
