@@ -78,11 +78,12 @@ function* blueDeep() {
   shot(follow({ dist: 6.4, az: 0.5, el: 0.04, up: 0.6, tx: -0.13, fov: 46, sun: 0.2 })); yield; also(hours(14.6, 120)); yield* path([[-8, -13.6], [-10.4, -11.6]], { k: 0.6 });
   shot(past(() => new V3(cr('sola').pos.x, cr('sola').pos.y, cr('sola').pos.z), { dist: 3.8, el: -0.1, mix: 0.5, fov: 54 })); D.still = 2; yield* sec(5); // stand quite still, and a shadow comes down
   shot(pair(D, cr('sola'), { dist: 4.8, fov: 46, up: 0.3 })); yield* lookAt(cr('sola'), 4.5); hello(cr('sola')); yield* lookAt(cr('sola'), 3.4); shot(face(cr('sola'), { az: 0.5, el: -0.14, fov: 38, drift: 0.05, stick: 6 })); yield* lookAt(cr('sola'), 5);
+  putCreature('sola', -17, -20, 7); also((function* () { for (let t = 0; t < 13; t += yield) cr('sola').low = 0; })()); // she glides off, and something much bigger comes by
   shot(past(whale, { dist: 4, el: -0.05, mix: 0.6, az: 0.25, fov: 54, soft: 0.05 })); yield* lookAt({ get pos() { return whale(); } }, 10);
   shot(follow({ dist: 5, az: -0.6, el: 0.0, up: 0.5, tx: 0.13, fov: 48 })); yield* during(path([[-13.6, -8], [-17, -8.6], [-20, -10.4]], { k: 0.65 }), [[6.5, () => shot(ahead({ d: 6, h: 0.4, up: 0.4 }))]]);
   shot(pair(D, cr('marigold'), { dist: 4.6, fov: 40 })); yield* greet(cr('marigold')); yield* sec(2.6); shot(face(cr('marigold'), { az: 0.6, near: 3.6 })); yield* sec(6);
   shot(pair(D, cr('marigold'), { dist: 5, fov: 40, az: -0.3 })); pose('sit'); yield* sec(6.5); pose(null); yield* sec(0.8); // a sit down beside a very large friend
-  shot(follow({ dist: 5.4, az: 0.7, el: 0.0, up: 0.6, tx: -0.13, fov: 50, sun: 0.3 })); yield* during(path([[-22.6, -8], [-23.8, -4]], { k: 0.6 }), []); shot(orbit(() => headOf(D).setY(D.pos.y + 1.7), { dist: 4, el: -0.1, drift: 0.09, fov: 54 }), 3); yield* sec(8);
+  shot(follow({ dist: 5.4, az: 0.7, el: 0.0, up: 0.6, tx: -0.13, fov: 50, sun: 0.3 })); yield* during(path([[-20.4, -8.4], [-16.6, -6]], { k: 0.6 }), []); shot(orbit(() => headOf(D).setY(D.pos.y + 1.7), { dist: 4, el: -0.1, drift: 0.09, fov: 54 }), 3); yield* sec(8);
 }
 function* pebbleGarden() {
   demoReef({ patches: ALL6.slice(0, 5), hour: 14.6, look: { suit: 'rose', top: 'flower' } }); settleIn(); putDiver(-22.8, -4.5, 0.6); putCreature('tumble', -19, 9); putCreature('frill', -16, 3.8);

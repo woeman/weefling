@@ -56,7 +56,7 @@ function* lampVillage() {
   const k = town.crabs[1] || town.crabs[0], kp = () => new V3(TOWN_X + k.x, townH(k.x, k.z) + 0.25, k.z); shot(orbit(kp, { dist: 1.9, el: 0.12, drift: 0.05, fov: 30, soft: 0.9 })); yield* sec(6.5);
   yield* cutTo(() => { putDiver(11.6, 1.6, 1.2); shot(follow({ dist: 4.4, az: -0.6, el: 0.0, up: 0.6, tx: 0.14, fov: 46 })); }, 0.8); yield* path([[15, 3.2]], { k: 0.8 }); shot(past(() => { const b = town.boats[0].m; return b.getWorldPosition(new V3()); }, { dist: 3.4, el: -0.08, mix: 0.6, fov: 50 }), 3); yield* sec(8);
   yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 6.4, el: -0.1, drift: 0.08, fov: 48, solo: true, free: true })); yield* sec(6);
-  shot(fly([[3.4, 4, -16.6], [2.6, 7, -16.4], [1.2, 11, -16]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1, free: true })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
+  shot(fly([[-3.4, 5, -15.4], [-3, 7.4, -15.8], [-1.6, 11.5, -16]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1, free: true })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
 }
 function* tillMorning() {
   demoReef({ ...NIGHT, hour: 23.4, decor: YARD, bell: BELLE }); whaleAt(-2.5); settleIn(); putDiver(-1, -4.5, PI); putCreature('ember', 0, -4);
