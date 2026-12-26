@@ -4450,7 +4450,7 @@ function showCamera(dt, t) {
   const half = Math.tan(fov * PI / 360); if (PORTRAIT()) { tx *= 0.2; ty -= 0.08; } // tall screens: keep people in the middle and show more sea above if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
-  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = 3; if (grade) { grade.uniforms.uCon.value = lerp(1.22, 1.12, nightNow); grade.uniforms.uSat.value = 1.2; } // a little richer than in play diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
   if (place.at === 'town') { // pale paving close to a bright lamp: hold the glare down so the colours stay
     fill.intensity = lerp(4, 1.2, nightNow); town.light.intensity = Math.min(town.light.intensity, 3.4); for (const l of LAMPS) l.halo.material.opacity *= 0.6; if (bloom) { bloom.strength = 0.27; bloom.threshold = lerp(0.95, 0.88, nightNow); } renderer.toneMappingExposure = lerp(0.97, 0.98, nightNow);
   } // the carried light stays with the diver
@@ -4558,7 +4558,7 @@ function startShow(id, only = null) {
   show.main = runShow(P, only !== null && P.chapters[only] ? only : null);
 }
 function endShow() { // the viewer has taken over
-  show.on = false; show.main = null; if (lens) lens.enabled = false; fill.intensity = 9; show.side.length = 0; Object.assign(look, show.keep); show.keep = null; wear(); standGrass(); clearCards(true); cine.shot = null; show.pose = null; show.poseK = 0; studio.joint = null; watch.wait = 0; WK.on = false; WK.leave && WK.leave();
+  show.on = false; show.main = null; if (lens) lens.enabled = false; fill.intensity = 9; frame.h = -1; show.side.length = 0; Object.assign(look, show.keep); show.keep = null; wear(); standGrass(); clearCards(true); cine.shot = null; show.pose = null; show.poseK = 0; studio.joint = null; watch.wait = 0; WK.on = false; WK.leave && WK.leave();
   document.body.classList.remove('show'); $('hud').classList.add('on'); camera.fov = PHONE ? 58 : 52; resize(); setTimeout(() => { makePortraits(); renderJournal(); }, 60);
 }
 function openingShow() { // called once the reef is built, if the address asks for it
@@ -4611,8 +4611,8 @@ function* onePatch() {
   shot(past(() => pt(-17, 0.8, 3), { dist: 4.2, el: 0.02, mix: 0.45, fov: 46, tx: 0.12, pull: 0.12 })); yield* lookAt({ pos: new V3(-17, 0, 3) }, 1.2); pose('cheer', Math.atan2(1, -5)); yield* sec(3); pose(null); yield* sec(5);
 }
 function* quietSide() { // round the back of the reef, picking up what the tide left
-  demoReef({ patches: ['sunny', 'shelf', 'garden', 'arch'], hour: 13.4, look: { suit: 'lilac', helmet: 'glass' } }); settleIn(); putDiver(11.6, 20.4, -1.2);
-  shot(follow({ dist: 5.4, az: 0.6, el: 0.0, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(15, 80)); yield* during(path([[8.6, 22.6], [4.6, 24.4]], { k: 0.65 }), []);
+  demoReef({ patches: ALL6, hour: 16.2, look: { suit: 'lilac', helmet: 'glass' }, decor: YARD }); settleIn(); putDiver(11.6, 20.4, -1.2);
+  shot(follow({ dist: 5.4, az: 0.6, el: 0.0, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(17.7, 72)); yield* during(path([[8.6, 22.6], [4.6, 24.4]], { k: 0.65 }), []);
   shot(past(() => new V3(16, 9, 44), { dist: 4.4, el: -0.04, mix: 0.5, fov: 54, soft: 0.06, tx: 0.1 })); yield* lookAt({ pos: new V3(14, 0, 44) }, 1.6); yield* sec(6);
   shot(follow({ dist: 4.2, az: -0.7, el: 0.0, up: 0.45, tx: 0.13, fov: 48 })); yield* during(path([[0.4, 25.4], [-2.4, 23.6], [-5.4, 23.2]], { k: 0.55 }), [[6, () => shot(ahead({ d: 5.5, h: 0.4, up: 0.35 }))]]);
   for (let n = 0; n < 3; n++) { const o = tideObjs.filter(q => !q.skip && Math.hypot(q.g.position.x, q.g.position.z) < 27 && !colliders.some(k => Math.hypot(k.x - q.g.position.x, k.z - q.g.position.z) < k.r + 1.4) && Math.hypot(q.g.position.x + 12, q.g.position.z - 18) < 22).sort((a, b) => near3(a.g.position.x, a.g.position.z) - near3(b.g.position.x, b.g.position.z))[0]; if (!o) break; o.skip = true; const p = o.g.position.clone(); shot(n % 2 ? tripod(p.x + 2.6, p.z + 2.2, 0.35, { fov: 36, soft: 0.8 }) : follow({ dist: 4.6, az: 0.8, el: 0.05, tx: -0.12, fov: 42 })); yield* walk(p, { r: 0.7, k: 0.8, most: 9 }); D.wave = 0.9; yield* sec(2.2); }
@@ -4663,7 +4663,7 @@ function* pebbleGarden() {
   demoReef({ patches: ALL6.slice(0, 5), hour: 14.6, look: { suit: 'rose', top: 'flower' } }); settleIn(); putDiver(-22.8, -4.5, 0.6); putCreature('tumble', -19, 9); putCreature('frill', -16, 3.8);
   shot(follow({ dist: 4.6, az: 0.75, el: -0.02, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(16.6, 105)); yield* during(path([[-23.6, -1.6], [-22, 1.6]], { k: 0.55 }), [[4.5, () => shot(ahead({ d: 5, h: 0.4, up: 0.3 }))]]);
   shot(tripod(-16.6, 8.4, 0.55, { fov: 42, vx: 0.12 })); yield* path([[-20.2, 3.4], [-18.4, 5]], { k: 0.5 });
-  shot(pair(D, cr('frill'), { dist: 3.2, fov: 32 })); yield* greet(cr('frill'), { k: 0.4 }); yield* sec(1.6); shot(face(cr('frill'), { az: 0.6, el: 0.08, drift: 0.05, near: 4.8 })); yield* sec(6); shot(face(cr('frill'), { az: -0.9, el: 0.03, drift: -0.04, near: 3.8, soft: 0.9 })); yield* sec(4.5);
+  shot(pair(D, cr('frill'), { dist: 3.2, fov: 32 })); yield* greet(cr('frill'), { k: 0.4 }); yield* sec(1.6); shot(face(cr('frill'), { az: 0.6, el: 0.24, drift: 0.05, near: 4.8 })); yield* sec(6); shot(face(cr('frill'), { az: -0.9, el: 0.16, drift: -0.04, near: 4, soft: 0.9 })); yield* sec(4.5);
   shot(follow({ dist: 4.8, az: 0.8, el: 0.02, tx: -0.14, fov: 40 })); yield* path([[-17.2, 6.6], [-17.4, 7.8]], { k: 0.6 });
   shot(pair(D, cr('tumble'), { dist: 4.6, fov: 36 })); yield* greet(cr('tumble')); yield* sec(4.5); shot(face(cr('tumble'), { az: 0.3, stick: 5 })); yield* sec(5);
   shot(pair(D, cr('tumble'), { dist: 6, fov: 36, el: 0.02 })); yield* walk(new V3(-14.4, 0, 11.6), { r: 0.8, k: 0.8 }); pose('cheer'); yield* sec(2.6); pose(null); yield* sec(2.4); // cartwheels deserve applause
@@ -4752,13 +4752,13 @@ function* homeLights() {
 const PROGRAMMES = {
   roam: { title: 'First light to last', chapters: [
     { title: 'First light', words: 'First light', play: firstLight }, { title: 'One patch at a time', play: onePatch }, { title: 'Turtle shelf', play: turtleShelf }, { title: 'Under the arch', play: underArch }, { title: 'The blue deep', play: blueDeep },
-    { title: 'The quiet side', play: quietSide }, { title: 'The pebble garden', play: pebbleGarden }, { title: 'Golden hour', play: goldenHour }, { title: 'Through the old gate', words: 'Through the old gate', play: oldGate }, { title: 'Tidewick wakes', play: tidewickWakes },
+    { title: 'The pebble garden', play: pebbleGarden }, { title: 'The quiet side', play: quietSide }, { title: 'Golden hour', play: goldenHour }, { title: 'Through the old gate', words: 'Through the old gate', play: oldGate }, { title: 'Tidewick wakes', play: tidewickWakes },
     { title: 'Making it home', play: homeLights }, { title: 'Lantern hollow', play: lanternHollow }, { title: 'Under the great jellies', words: 'Under the great jellies', play: greatJellies } ] },
   dark: { title: 'After dark', chapters: [{ title: 'Lamps on', play: lampsOn }, { title: 'Slow water', play: slowWater }, { title: 'The lamplit village', play: lampVillage }, { title: 'Until morning', play: tillMorning }] },
   bloom: { title: 'Bringing it back', chapters: [{ title: 'Pale water', words: 'A pale little reef', play: paleWater }, { title: 'Colour runs', play: colourRuns }, { title: 'All of it', play: allOfIt }] },
   postcards: { title: 'Postcards', chapters: [{ title: 'Morning post', play: morningPost }, { title: 'Afternoon post', play: afternoonPost }, { title: 'Night post', play: nightPost }] },
 };
-const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":950,"chapters":[{"title":"First light","seconds":93},{"title":"One patch at a time","seconds":42},{"title":"Turtle shelf","seconds":75},{"title":"Under the arch","seconds":66},{"title":"The blue deep","seconds":74},{"title":"The quiet side","seconds":75},{"title":"The pebble garden","seconds":77},{"title":"Golden hour","seconds":70},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":232,"chapters":[{"title":"Lamps on","seconds":56},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":50}]},{"id":"bloom","title":"Bringing it back","seconds":146,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":42},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":41},{"title":"Afternoon post","seconds":39},{"title":"Night post","seconds":46}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
+const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":939,"chapters":[{"title":"First light","seconds":94},{"title":"One patch at a time","seconds":42},{"title":"Turtle shelf","seconds":75},{"title":"Under the arch","seconds":66},{"title":"The blue deep","seconds":72},{"title":"The pebble garden","seconds":66},{"title":"The quiet side","seconds":75},{"title":"Golden hour","seconds":71},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":231,"chapters":[{"title":"Lamps on","seconds":55},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":50}]},{"id":"bloom","title":"Bringing it back","seconds":146,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":42},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":41},{"title":"Afternoon post","seconds":39},{"title":"Night post","seconds":46}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
 if (WATCH_LIST) for (const w of WATCH_LIST.styles) if (PROGRAMMES[w.id]) w.chapters.forEach((c, i) => { if (PROGRAMMES[w.id].chapters[i]) PROGRAMMES[w.id].chapters[i].seconds = c.seconds; });
 
 // ---------------------------------------------------------------- the wardrobe view and photo mode
@@ -5092,7 +5092,7 @@ function* bring(id, i) {
   yield* until(() => c.arrive, 10); if (!c.arrive) return;
   shot(past(c, { dist: 4.2, el: -0.02, mix: 0.6, fov: 50, az: i % 2 ? 0.35 : -0.35, soft: 0.15 })); yield* lookAt(c, 2.6);
   yield* until(() => !c.arrive || c.arrive.t > 0.6, 5); shot(pair(D, c, { dist: 4, fov: 38 }), 1.8); yield* until(() => !c.arrive, 5);
-  yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12 })); yield* sec(2.8);
+  yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12, el: c.h.ground ? 0.24 : 0.03 })); yield* sec(2.8);
 }
 const PALE = { slow: 1, fresh: true, friends: ['shelby', 'wisp'] };
 function* paleWater() {

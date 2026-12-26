@@ -37,8 +37,8 @@ function* onePatch() {
   shot(past(() => pt(-17, 0.8, 3), { dist: 4.2, el: 0.02, mix: 0.45, fov: 46, tx: 0.12, pull: 0.12 })); yield* lookAt({ pos: new V3(-17, 0, 3) }, 1.2); pose('cheer', Math.atan2(1, -5)); yield* sec(3); pose(null); yield* sec(5);
 }
 function* quietSide() { // round the back of the reef, picking up what the tide left
-  demoReef({ patches: ['sunny', 'shelf', 'garden', 'arch'], hour: 13.4, look: { suit: 'lilac', helmet: 'glass' } }); settleIn(); putDiver(11.6, 20.4, -1.2);
-  shot(follow({ dist: 5.4, az: 0.6, el: 0.0, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(15, 80)); yield* during(path([[8.6, 22.6], [4.6, 24.4]], { k: 0.65 }), []);
+  demoReef({ patches: ALL6, hour: 16.2, look: { suit: 'lilac', helmet: 'glass' }, decor: YARD }); settleIn(); putDiver(11.6, 20.4, -1.2);
+  shot(follow({ dist: 5.4, az: 0.6, el: 0.0, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(17.7, 72)); yield* during(path([[8.6, 22.6], [4.6, 24.4]], { k: 0.65 }), []);
   shot(past(() => new V3(16, 9, 44), { dist: 4.4, el: -0.04, mix: 0.5, fov: 54, soft: 0.06, tx: 0.1 })); yield* lookAt({ pos: new V3(14, 0, 44) }, 1.6); yield* sec(6);
   shot(follow({ dist: 4.2, az: -0.7, el: 0.0, up: 0.45, tx: 0.13, fov: 48 })); yield* during(path([[0.4, 25.4], [-2.4, 23.6], [-5.4, 23.2]], { k: 0.55 }), [[6, () => shot(ahead({ d: 5.5, h: 0.4, up: 0.35 }))]]);
   for (let n = 0; n < 3; n++) { const o = tideObjs.filter(q => !q.skip && Math.hypot(q.g.position.x, q.g.position.z) < 27 && !colliders.some(k => Math.hypot(k.x - q.g.position.x, k.z - q.g.position.z) < k.r + 1.4) && Math.hypot(q.g.position.x + 12, q.g.position.z - 18) < 22).sort((a, b) => near3(a.g.position.x, a.g.position.z) - near3(b.g.position.x, b.g.position.z))[0]; if (!o) break; o.skip = true; const p = o.g.position.clone(); shot(n % 2 ? tripod(p.x + 2.6, p.z + 2.2, 0.35, { fov: 36, soft: 0.8 }) : follow({ dist: 4.6, az: 0.8, el: 0.05, tx: -0.12, fov: 42 })); yield* walk(p, { r: 0.7, k: 0.8, most: 9 }); D.wave = 0.9; yield* sec(2.2); }
@@ -89,7 +89,7 @@ function* pebbleGarden() {
   demoReef({ patches: ALL6.slice(0, 5), hour: 14.6, look: { suit: 'rose', top: 'flower' } }); settleIn(); putDiver(-22.8, -4.5, 0.6); putCreature('tumble', -19, 9); putCreature('frill', -16, 3.8);
   shot(follow({ dist: 4.6, az: 0.75, el: -0.02, up: 0.5, tx: -0.13, fov: 48 })); yield; also(hours(16.6, 105)); yield* during(path([[-23.6, -1.6], [-22, 1.6]], { k: 0.55 }), [[4.5, () => shot(ahead({ d: 5, h: 0.4, up: 0.3 }))]]);
   shot(tripod(-16.6, 8.4, 0.55, { fov: 42, vx: 0.12 })); yield* path([[-20.2, 3.4], [-18.4, 5]], { k: 0.5 });
-  shot(pair(D, cr('frill'), { dist: 3.2, fov: 32 })); yield* greet(cr('frill'), { k: 0.4 }); yield* sec(1.6); shot(face(cr('frill'), { az: 0.6, el: 0.08, drift: 0.05, near: 4.8 })); yield* sec(6); shot(face(cr('frill'), { az: -0.9, el: 0.03, drift: -0.04, near: 3.8, soft: 0.9 })); yield* sec(4.5);
+  shot(pair(D, cr('frill'), { dist: 3.2, fov: 32 })); yield* greet(cr('frill'), { k: 0.4 }); yield* sec(1.6); shot(face(cr('frill'), { az: 0.6, el: 0.24, drift: 0.05, near: 4.8 })); yield* sec(6); shot(face(cr('frill'), { az: -0.9, el: 0.16, drift: -0.04, near: 4, soft: 0.9 })); yield* sec(4.5);
   shot(follow({ dist: 4.8, az: 0.8, el: 0.02, tx: -0.14, fov: 40 })); yield* path([[-17.2, 6.6], [-17.4, 7.8]], { k: 0.6 });
   shot(pair(D, cr('tumble'), { dist: 4.6, fov: 36 })); yield* greet(cr('tumble')); yield* sec(4.5); shot(face(cr('tumble'), { az: 0.3, stick: 5 })); yield* sec(5);
   shot(pair(D, cr('tumble'), { dist: 6, fov: 36, el: 0.02 })); yield* walk(new V3(-14.4, 0, 11.6), { r: 0.8, k: 0.8 }); pose('cheer'); yield* sec(2.6); pose(null); yield* sec(2.4); // cartwheels deserve applause
@@ -178,7 +178,7 @@ function* homeLights() {
 const PROGRAMMES = {
   roam: { title: 'First light to last', chapters: [
     { title: 'First light', words: 'First light', play: firstLight }, { title: 'One patch at a time', play: onePatch }, { title: 'Turtle shelf', play: turtleShelf }, { title: 'Under the arch', play: underArch }, { title: 'The blue deep', play: blueDeep },
-    { title: 'The quiet side', play: quietSide }, { title: 'The pebble garden', play: pebbleGarden }, { title: 'Golden hour', play: goldenHour }, { title: 'Through the old gate', words: 'Through the old gate', play: oldGate }, { title: 'Tidewick wakes', play: tidewickWakes },
+    { title: 'The pebble garden', play: pebbleGarden }, { title: 'The quiet side', play: quietSide }, { title: 'Golden hour', play: goldenHour }, { title: 'Through the old gate', words: 'Through the old gate', play: oldGate }, { title: 'Tidewick wakes', play: tidewickWakes },
     { title: 'Making it home', play: homeLights }, { title: 'Lantern hollow', play: lanternHollow }, { title: 'Under the great jellies', words: 'Under the great jellies', play: greatJellies } ] },
   dark: { title: 'After dark', chapters: [{ title: 'Lamps on', play: lampsOn }, { title: 'Slow water', play: slowWater }, { title: 'The lamplit village', play: lampVillage }, { title: 'Until morning', play: tillMorning }] },
   bloom: { title: 'Bringing it back', chapters: [{ title: 'Pale water', words: 'A pale little reef', play: paleWater }, { title: 'Colour runs', play: colourRuns }, { title: 'All of it', play: allOfIt }] },

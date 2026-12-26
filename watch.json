@@ -4,11 +4,11 @@
     {
       "id": "roam",
       "title": "First light to last",
-      "seconds": 950,
+      "seconds": 939,
       "chapters": [
         {
           "title": "First light",
-          "seconds": 93
+          "seconds": 94
         },
         {
           "title": "One patch at a time",
@@ -24,19 +24,19 @@
         },
         {
           "title": "The blue deep",
-          "seconds": 74
+          "seconds": 72
+        },
+        {
+          "title": "The pebble garden",
+          "seconds": 66
         },
         {
           "title": "The quiet side",
           "seconds": 75
         },
         {
-          "title": "The pebble garden",
-          "seconds": 77
-        },
-        {
           "title": "Golden hour",
-          "seconds": 70
+          "seconds": 71
         },
         {
           "title": "Through the old gate",
@@ -63,11 +63,11 @@
     {
       "id": "dark",
       "title": "After dark",
-      "seconds": 232,
+      "seconds": 231,
       "chapters": [
         {
           "title": "Lamps on",
-          "seconds": 56
+          "seconds": 55
         },
         {
           "title": "Slow water",

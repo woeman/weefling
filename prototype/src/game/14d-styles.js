@@ -9,7 +9,7 @@ function* bring(id, i) {
   yield* until(() => c.arrive, 10); if (!c.arrive) return;
   shot(past(c, { dist: 4.2, el: -0.02, mix: 0.6, fov: 50, az: i % 2 ? 0.35 : -0.35, soft: 0.15 })); yield* lookAt(c, 2.6);
   yield* until(() => !c.arrive || c.arrive.t > 0.6, 5); shot(pair(D, c, { dist: 4, fov: 38 }), 1.8); yield* until(() => !c.arrive, 5);
-  yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12 })); yield* sec(2.8);
+  yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12, el: c.h.ground ? 0.24 : 0.03 })); yield* sec(2.8);
 }
 const PALE = { slow: 1, fresh: true, friends: ['shelby', 'wisp'] };
 function* paleWater() {
