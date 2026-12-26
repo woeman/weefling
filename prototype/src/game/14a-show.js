@@ -171,7 +171,10 @@ function showCamera(dt, t) {
   const half = Math.tan(fov * PI / 360); if (PORTRAIT()) tx *= 0.35; if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
-  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.12; // the carried light stays with the diver
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
+  if (place.at === 'town') { // pale paving close to a bright lamp: hold the glare down so the colours stay
+    fill.intensity = lerp(4, 1.2, nightNow); town.light.intensity = Math.min(town.light.intensity, 3.4); for (const l of LAMPS) l.halo.material.opacity *= 0.6; if (bloom) { bloom.strength = 0.27; bloom.threshold = lerp(0.95, 0.88, nightNow); } renderer.toneMappingExposure = lerp(0.97, 0.98, nightNow);
+  } // the carried light stays with the diver
   if (place.at === 'reef' && diver.root.visible) partGrass(s.age < 0.1 ? 0 : dt, true); // seagrass right in front of the lens lies down
   lensTick(dt, s);
 }
@@ -263,7 +266,7 @@ function* runShow(P, only) {
     if (n) yield* fadeOut(0.9);
     clearCards(false); caption('', 0); it.next(0); // the act sets its scene up to its first yield, in the dark
     solidMap(); const t0 = show.t; yield* sec(n ? 0.2 : 0.35);
-    if (!n) { const [c0] = [list.reduce((a, [c]) => a + (c.seconds || 0), 0)]; WK.ready && WK.ready(show.style, Math.round(c0)); const f = $('wkFade'); if (f) f.classList.add('on'); }
+    if (!n) { const [c0] = [list.reduce((a, [c]) => a + (c.seconds || 0), 0)]; WK.live = true; WK.ready && WK.ready(show.style, Math.round(c0)); const f = $('wkFade'); if (f) f.classList.add('on'); }
     WK.part && WK.part(ch.title); if (ch.words) caption(ch.words, 4.5); fadeIn(1.1);
     yield* it; show.log.push([ch.title, +(show.t - t0).toFixed(1)]); if (globalThis.__showlog) console.log('CHAPTER ' + ch.title + ' ' + (show.t - t0).toFixed(1));
   }

@@ -318,6 +318,7 @@ body.decorating #act,body.decorating #hop,body.decorating #pouch,body.decorating
   K.leave = leave; // call when the viewer takes over
 })();
 </script>
+<script>if(WatchKit.on){var bad=function(w){if(!WatchKit.live){WatchKit.failed(w)}};addEventListener('error',function(e){bad(e.message||'a file did not load')},true);setTimeout(function(){bad('took too long to load')},60000)}</script>
 <script type="module">
 // Weefling: a cosy underwater life game prototype.
 // Everything here is original: models are built in code from simple shapes.
@@ -4436,7 +4437,10 @@ function showCamera(dt, t) {
   const half = Math.tan(fov * PI / 360); if (PORTRAIT()) tx *= 0.35; if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
-  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.12; // the carried light stays with the diver
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
+  if (place.at === 'town') { // pale paving close to a bright lamp: hold the glare down so the colours stay
+    fill.intensity = lerp(4, 1.2, nightNow); town.light.intensity = Math.min(town.light.intensity, 3.4); for (const l of LAMPS) l.halo.material.opacity *= 0.6; if (bloom) { bloom.strength = 0.27; bloom.threshold = lerp(0.95, 0.88, nightNow); } renderer.toneMappingExposure = lerp(0.97, 0.98, nightNow);
+  } // the carried light stays with the diver
   if (place.at === 'reef' && diver.root.visible) partGrass(s.age < 0.1 ? 0 : dt, true); // seagrass right in front of the lens lies down
   lensTick(dt, s);
 }
@@ -4528,7 +4532,7 @@ function* runShow(P, only) {
     if (n) yield* fadeOut(0.9);
     clearCards(false); caption('', 0); it.next(0); // the act sets its scene up to its first yield, in the dark
     solidMap(); const t0 = show.t; yield* sec(n ? 0.2 : 0.35);
-    if (!n) { const [c0] = [list.reduce((a, [c]) => a + (c.seconds || 0), 0)]; WK.ready && WK.ready(show.style, Math.round(c0)); const f = $('wkFade'); if (f) f.classList.add('on'); }
+    if (!n) { const [c0] = [list.reduce((a, [c]) => a + (c.seconds || 0), 0)]; WK.live = true; WK.ready && WK.ready(show.style, Math.round(c0)); const f = $('wkFade'); if (f) f.classList.add('on'); }
     WK.part && WK.part(ch.title); if (ch.words) caption(ch.words, 4.5); fadeIn(1.1);
     yield* it; show.log.push([ch.title, +(show.t - t0).toFixed(1)]); if (globalThis.__showlog) console.log('CHAPTER ' + ch.title + ' ' + (show.t - t0).toFixed(1));
   }
@@ -4691,7 +4695,7 @@ function* tidewickWakes() {
   yield* cutTo(() => { putDiver(0.4, -8.5, PI); shot(follow({ dist: 5, az: 0.4, el: 0.0, up: 0.8, tx: -0.12, fov: 48 })); }); yield* path([[0.6, -12]], { k: 0.55 }); yield* lightUp('hill', 1);
   // every lamp is lit: the bell rings itself, then the diver goes to give it one more
   shot(fly([[9, 11, 24], [6, 12, 15], [3, 11, 7]], [[0, 3, 0], [0, 4, -8], [0, 5, -20]], 11, { fov: 50, free: true, soft: 0.05 })); yield* during(path([[0.4, -17], [0.2, -18]], { k: 0.4 }), []); yield* sec(6);
-  shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 5.4, el: -0.14, drift: 0.07, fov: 48, az: 0.4, solo: true })); yield* sec(1); ringBell(1); D.wave = 1.6; yield* sec(7);
+  shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 6.6, el: -0.08, drift: 0.07, fov: 48, az: 0.4, solo: true })); yield* sec(1); ringBell(1); D.wave = 1.6; yield* sec(7);
   shot(past(() => new V3(TOWN_X, 2.4, 12), { dist: 3.6, el: 0.1, mix: 0.4, fov: 52, tx: 0.12, soft: 0.1 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 10) }, 1.6); yield* sec(9);
 }
 function* lanternHollow() {
@@ -4740,7 +4744,7 @@ const PROGRAMMES = {
   bloom: { title: 'Bringing it back', chapters: [{ title: 'Pale water', words: 'A pale little reef', play: paleWater }, { title: 'Colour runs', play: colourRuns }, { title: 'All of it', play: allOfIt }] },
   postcards: { title: 'Postcards', chapters: [{ title: 'Morning post', play: morningPost }, { title: 'Afternoon post', play: afternoonPost }, { title: 'Night post', play: nightPost }] },
 };
-const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":960,"chapters":[{"title":"First light","seconds":97},{"title":"One patch at a time","seconds":42},{"title":"Turtle shelf","seconds":76},{"title":"Under the arch","seconds":66},{"title":"The blue deep","seconds":77},{"title":"The quiet side","seconds":75},{"title":"The pebble garden","seconds":79},{"title":"Golden hour","seconds":70},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":231,"chapters":[{"title":"Lamps on","seconds":55},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":50}]},{"id":"bloom","title":"Bringing it back","seconds":145,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":41},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":38},{"title":"Afternoon post","seconds":46},{"title":"Night post","seconds":42}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
+const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":947,"chapters":[{"title":"First light","seconds":98},{"title":"One patch at a time","seconds":42},{"title":"Turtle shelf","seconds":76},{"title":"Under the arch","seconds":66},{"title":"The blue deep","seconds":76},{"title":"The quiet side","seconds":75},{"title":"The pebble garden","seconds":67},{"title":"Golden hour","seconds":69},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":231,"chapters":[{"title":"Lamps on","seconds":55},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":50}]},{"id":"bloom","title":"Bringing it back","seconds":145,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":41},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":38},{"title":"Afternoon post","seconds":46},{"title":"Night post","seconds":42}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
 if (WATCH_LIST) for (const w of WATCH_LIST.styles) if (PROGRAMMES[w.id]) w.chapters.forEach((c, i) => { if (PROGRAMMES[w.id].chapters[i]) PROGRAMMES[w.id].chapters[i].seconds = c.seconds; });
 
 // ---------------------------------------------------------------- the wardrobe view and photo mode
@@ -5120,7 +5124,7 @@ function* lampVillage() {
   shot(orbit(() => pt(0, 2, 0), { dist: 9, el: 0.03, drift: 0.06, fov: 42, az: 0.8, soft: 0.3 })); yield* path([[-1.4, 5.4]], { k: 0.8 }); yield* sec(6);
   const k = town.crabs[1] || town.crabs[0], kp = () => new V3(TOWN_X + k.x, townH(k.x, k.z) + 0.25, k.z); shot(orbit(kp, { dist: 1.9, el: 0.12, drift: 0.05, fov: 30, soft: 0.9 })); yield* sec(6.5);
   yield* cutTo(() => { putDiver(11.6, 1.6, 1.2); shot(follow({ dist: 4.4, az: -0.6, el: 0.0, up: 0.6, tx: 0.14, fov: 46 })); }, 0.8); yield* path([[15, 3.2]], { k: 0.8 }); shot(past(() => { const b = town.boats[0].m; return b.getWorldPosition(new V3()); }, { dist: 3.4, el: -0.08, mix: 0.6, fov: 50 }), 3); yield* sec(8);
-  yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 4.8, el: -0.14, drift: 0.08, fov: 48, solo: true })); yield* sec(6);
+  yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 6.4, el: -0.1, drift: 0.08, fov: 48, solo: true })); yield* sec(6);
   shot(fly([[4.4, 4, -17.4], [3.6, 6.4, -18.6], [0, 9, -21]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1, free: true })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
 }
 function* tillMorning() {
@@ -5146,6 +5150,7 @@ function cardsTick(dt) {
     const c = cards.live[i]; c.t += dt; if (c.pile) continue;
     const full = W / c.w, small = (PORTRAIT() ? 0.8 : 0.56) * Math.min(W / (c.w + 2 * c.m), H / (c.h + 2 * c.m)), k = smooth(0.25, 1.5, c.t), go = smooth(4.4, 5.5, c.t) ** 1.4, s = lerp(full, small, k), a = c.tilt * k + go * 0.25 * Math.sign(c.tilt);
     c.el.style.transform = `translate(-50%,-50%) translate(${(go * W * 0.5 * Math.sign(c.tilt)).toFixed(1)}px,${(go * H * 1.05).toFixed(1)}px) rotate(${a.toFixed(4)}rad) scale(${s.toFixed(4)})`;
+    c.el.style.filter = c.t < 0.45 ? `brightness(${(1 + 2.2 * (1 - c.t / 0.45) ** 2).toFixed(2)})` : 'none'; // the flash
     c.el.style.opacity = 1; if (c.t > 5.6) { c.el.remove?.(); cards.live.splice(i, 1); }
   }
 }
@@ -5163,7 +5168,7 @@ function* postcard(o) {
   Object.assign(look, LOOK0, o.look); wear(); if (o.hour) watch.hour = o.hour; frame.h = -1;
   o.set && o.set(); putDiver(o.from[0], o.from[1], o.face); const aim = shot(o.shot()); settleIn();
   yield* walk(new V3(midX() + o.at[0], 0, o.at[1]), { r: 0.35, k: 0.75, most: 5 }); if (o.oops) yield* o.oops();
-  pose(o.pose, o.yaw); yield* sec(1.8); o.smile && o.smile(); yield* sec(o.hold ?? 2.8); aim.o.soft = o.soft ?? aim.o.soft; snapCard(); const f = $('shoot'); void f;
+  pose(o.pose, o.yaw); yield* sec(1.8); o.smile && o.smile(); yield* sec(o.hold ?? 2.8); aim.o.soft = o.soft ?? aim.o.soft; snapCard();
 }
 const POSTCARDS = {
   home: { hour: 7.4, look: { helmet: 'brass', suit: 'canvas', top: 'flower' }, get from() { return atHome(2.6, 10.6); }, get at() { return atHome(1.6, 9.2); }, pose: 'wave', shot: () => past(() => new V3(HOME.x, 2.6, HOME.z), { dist: 4.4, el: 0.03, mix: 0.45, fov: 42, tx: 0, az: -0.35 }) },

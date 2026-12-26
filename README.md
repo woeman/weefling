@@ -41,17 +41,34 @@ Progress saves in the browser on that device. Watch me play uses a separate demo
 
 Open https://woeman.github.io/weefling/ in Chrome on Android, open the ⋮ menu and choose **Install app** (it may say **Add to Home screen**). The installed app loads the same page, so it needs a connection and picks up new versions without a reinstall.
 
+### Watch me play, the long version
+
+`index.html?watch=1` plays the game by itself, full screen, with no clicks, no buttons and no sound. Any key, tap or stick hands it back to you on your own reef. Nothing it does is saved.
+
+| Address | What plays |
+|---|---|
+| `?watch=1` | A different programme each time |
+| `&style=roam` | First light to last: the marathon, thirteen chapters from dawn to the great jellies |
+| `&style=dark` | After dark: slow, close and glowing |
+| `&style=bloom` | Bringing it back: a pale reef to a bright one |
+| `&style=postcards` | Composed pictures with the diver in them, each one posted as a card |
+| `&chapter=2` | Only that chapter, counting from 0 |
+| `&tv=1` | Inside the TV channel: keys and taps do nothing |
+
+`watch.json` lists the programmes, chapters and their measured lengths. The director and camera are in `prototype/src/game/14a-show.js`, the chapters in `14b-programmes.js` and `14d-styles.js`, and the soft-focus lens in `14c-lens.js`. After changing a chapter, run `node prototype/test/watch.mjs --write` to measure it, then build.
+
 ## Folder layout
 
 | Path | What it is |
 |---|---|
 | `README.md` | This file |
 | `index.html` | A copy of `prototype/weefling.html` at the root, so GitHub Pages can serve the game from main |
+| `watch.json` | What `?watch=1` can play and how long each part runs |
 | `manifest.webmanifest`, `icons/` | What lets a phone install the game as an app. They sit at the root because the page links to them from there |
 | `BRIEF.md` | The design brief: concept, the diver, look, mechanics, open questions, art exploration for ChatGPT |
 | `prototype/weefling.html` | The playable single-file prototype (three.js, no build step) |
 | `prototype/src/` | Source for the game: `template.html` for the page, and `game/` for the code, split by subject and joined in name order. After a change, run `node prototype/build.mjs`, which rebuilds `weefling.html` and the root `index.html` |
-| `prototype/test/` | Automated play-tests, run one at a time: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `places.mjs` travels to Tidewick and back, `newcomers.mjs` checks that the six newcomers turn up and behave, `decorate.mjs` gathers treasure and makes, moves and puts away every decoration, `studio.mjs` tries on every outfit and pose, and `shaders.mjs` checks the shaders |
+| `prototype/test/` | Automated play-tests, run one at a time: `play.mjs` runs watch me play to the end, `friendship.mjs` lives through many days of favours and keepsakes, `places.mjs` travels to Tidewick and back, `newcomers.mjs` checks that the six newcomers turn up and behave, `decorate.mjs` gathers treasure and makes, moves and puts away every decoration, `studio.mjs` tries on every outfit and pose, `watch.mjs` plays every chapter of `?watch=1`, and `shaders.mjs` checks the shaders |
 | `art-direction/` | Reserved for ChatGPT's art direction options (see BRIEF.md) |
 
 ## Rules for this repo
