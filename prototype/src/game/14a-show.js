@@ -103,7 +103,12 @@ const follow = (o = {}) => mkShot(o, function (dt) {
 // two of them together, side on
 const pair = (a, b, o = {}) => mkShot({ fov: 38, ...o }, function (dt) {
   const p = headOf(a), q = headOf(b), mid = p.clone().lerp(q, o.mix ?? 0.5), sep = p.distanceTo(q), el = o.el ?? 0.05, dist = (Math.max(o.dist ?? 3.4, sep * 1.25 + 1.4 + (bodyOf(b).r + bodyOf(a).r) * 0.8)) * (PORTRAIT() ? 1.5 : 1);
-  if (this.fresh) { const n = Math.atan2(q.x - p.x, q.z - p.z) + PI / 2; const c = [n + (o.az ?? 0.25), n + PI - (o.az ?? 0.25)].map(y => { const w = openYaw(y, el, dist, [p, q]); return [w, clearTo(p, stand(_p, mid, w, el, dist)) + clearTo(q, _p) - clutter(p, _p) * 0.7 - clutter(q, _p) * 0.7 - Math.abs(angDiff(y, w)) * 0.6 + Math.cos(angDiff(w, SUN_YAW)) * (o.sun ?? 0.35)]; }); this.yaw = c.sort((x, y) => y[1] - x[1])[0][0]; this.eye = mid.clone(); this.d = dist; }
+  if (this.fresh) { const n = Math.atan2(q.x - p.x, q.z - p.z) + PI / 2; let bs = -1e9; const mx = midX();
+    for (const base of [n + (o.az ?? 0.25), n + PI - (o.az ?? 0.25)]) for (const t of TRY) { // side on, both in view, neither in front of the other, the light behind them if there is a choice
+      const y = base + t; stand(_p, mid, y, el, dist); const ga = Math.abs(angDiff(Math.atan2(p.x - _p.x, p.z - _p.z), Math.atan2(q.x - _p.x, q.z - _p.z)));
+      const v = (clearTo(p, _p) + clearTo(q, _p) + clearTo(mid, _p)) * 1.2 - (clutter(p, _p) + clutter(q, _p)) * 0.6 - Math.abs(t) * 0.4 - (ga < 0.22 && sep > 0.8 ? 1.4 : 0) - (Math.hypot(_p.x - mx, _p.z) > 38 ? 1 : 0) + Math.cos(angDiff(y, SUN_YAW)) * (o.sun ?? 0.3);
+      if (v > bs) { bs = v; this.yaw = y; } }
+    this.eye = mid.clone(); this.d = dist; }
   this.eye.lerp(mid, 1 - Math.exp(-1.8 * dt)); this.d = damp(this.d, dist, 1, dt); this.yaw += (o.drift ?? 0.035) * dt;
   this.at.copy(this.eye); this.at.y += o.up ?? 0; standClear(this, this.at, this.yaw, el, this.d - Math.min(0.9, this.age * (o.push ?? 0.06)), dt);
 });
@@ -175,7 +180,7 @@ function showCamera(dt, t) {
   if (place.at === 'town') { // pale paving close to a bright lamp: hold the glare down so the colours stay
     fill.intensity = lerp(4, 1.2, nightNow); town.light.intensity = Math.min(town.light.intensity, 3.4); for (const l of LAMPS) l.halo.material.opacity *= 0.6; if (bloom) { bloom.strength = 0.27; bloom.threshold = lerp(0.95, 0.88, nightNow); } renderer.toneMappingExposure = lerp(0.97, 0.98, nightNow);
   } // the carried light stays with the diver
-  if (place.at === 'reef' && diver.root.visible) partGrass(s.age < 0.1 ? 0 : dt, true); // seagrass right in front of the lens lies down
+  if (place.at === 'reef') { const x = D.pos.x, z = D.pos.z, v = diver.root.visible, on = !s.o.free && _pp.distanceTo(_pa) < 14; const from = s.o.solo ? _pa : D.pos, L = Math.hypot(from.x - _pp.x, from.z - _pp.z), k = Math.min(1, 4.3 / Math.max(0.1, L)); if (on) { D.pos.x = _pp.x + (from.x - _pp.x) * k; D.pos.z = _pp.z + (from.z - _pp.z) * k; } diver.root.visible = true; partGrass(s.age < 0.1 ? 0 : dt, on); D.pos.x = x; D.pos.z = z; diver.root.visible = v; } // seagrass right in front of the lens lies down
   lensTick(dt, s);
 }
 

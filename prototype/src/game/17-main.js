@@ -32,7 +32,7 @@ applyTime(realHour());
 applyState();
 placeDiverAtHome();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; G.t += dt; const t = G.t;
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now; G.t += dt; const t = G.t;
   hourNow = realHour();
   const h = watch.on ? watch.hour : peekHour !== null ? peekHour : hourNow;
   if (Math.abs(h - (frame.h ?? -1)) > 0.002) { frame.h = h; applyTime(h); }

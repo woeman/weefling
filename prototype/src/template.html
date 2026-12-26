@@ -292,7 +292,7 @@ body.decorating #act,body.decorating #hop,body.decorating #pouch,body.decorating
 
 <script>setTimeout(function(){var b=document.getElementById('dive');if(b&&b.disabled&&b.textContent.indexOf('Filling')===0){b.textContent='Still loading…';document.getElementById('tag').textContent='The sea is taking a while. Check your connection, then reload.';}},20000);</script>
 <script data-game="weefling">/*WATCHKIT*/</script>
-<script>if(WatchKit.on){var bad=function(w){if(!WatchKit.live){WatchKit.failed(w)}};addEventListener('error',function(e){bad(e.message||'a file did not load')},true);setTimeout(function(){bad('took too long to load')},60000)}</script>
+<script>if(WatchKit.on){var bad=function(w){if(!WatchKit.live){WatchKit.failed(w)}};addEventListener('error',function(e){if(e.target===window||e.target.tagName==='SCRIPT')bad(e.message||'a file did not load')},true);setTimeout(function(){bad('took too long to load')},60000)}</script>
 <script type="module">
 /*GAME*/
 </script>
