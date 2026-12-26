@@ -67,7 +67,7 @@ function bodyOf(c) {
   const z = box.getSize(new V3()); return bodies[id] = { y: (box.min.y + box.max.y) / 2 - root.position.y, r: clamp(Math.hypot(Math.min(z.x, z.z), z.y) / 2, 0.3, 1.6) };
 }
 const headOf = (c, k) => c === D || !c ? new V3(D.pos.x, D.pos.y + 1.12, D.pos.z) : new V3(c.pos.x, c.pos.y + bodyOf(c).y + bodyOf(c).r * (k ?? 0.1), c.pos.z);
-const wide = () => PORTRAIT() ? 1.32 : W / H < 1.4 ? 1.12 : 1;
+const wide = () => PORTRAIT() ? 1.45 : W / H < 1.4 ? 1.12 : 1;
 function stand(out, at, yaw, el, dist) { const cp = Math.cos(el); out.set(at.x + Math.sin(yaw) * cp * dist, at.y + Math.sin(el) * dist, at.z + Math.cos(yaw) * cp * dist); const f = groundH(out.x, out.z) + 0.35; if (out.y < f) out.y = f; return out; }
 const TRY = [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5, 1.9, -1.9, 2.4, -2.4, PI];
 const _p = new V3(), _q = new V3();
@@ -83,7 +83,8 @@ function openYaw(yaw, el, dist, points, was) { // the nearest angle to the one a
 // stands there, or as near round to it as leaves the view open: leans aside early rather than ending up in a rock
 function standClear(s, pivot, yaw, el, dist, dt) {
   s.pv = pivot; s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
-  if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); if (clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1) s.wd = angDiff(yaw, openYaw(yaw + s.wd * 0.5, el, dist, [pivot])); }
+  if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); const shut = clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1, mess = shut ? 9 : clutter(pivot, _p);
+    if (mess > 0.7) { const y = openYaw(yaw + s.wd * 0.5, el, dist, [pivot]); if (shut || clutter(pivot, stand(_p, pivot, y, el, dist)) < mess - 0.35 && clearTo(pivot, _p) > 0.97) s.wd = angDiff(yaw, y); } }
   s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); stand(s.pos, pivot, yaw + s.dg, el, dist);
 }
 // walks with someone. az: angle round from directly behind; el: height angle; sun: 0 to 1, how much to prefer looking into the light
@@ -97,7 +98,7 @@ const follow = (o = {}) => mkShot(o, function (dt) {
   if (this.t2 <= 0) { this.t2 = 0.35; this.want = openYaw(want, el, dist, [at, _q.copy(at).addScaledVector(hv, 1.1).setY(at.y).clone()], this.yaw); } else this.want = this.want ?? want;
   if (this.yaw === undefined) this.yaw = this.want;
   const step = clamp(angDiff(this.yaw, this.want) * (o.turn ?? 0.75), -0.7, 0.7) * dt; this.w = damp(this.w ?? 0, step / Math.max(dt, 1e-4), 2.2, dt); this.yaw += this.w * dt;
-  const e = 1 - Math.exp(-(o.stick ?? 2.6) * dt); this.eye.lerp(at, this.fresh ? 1 : e);
+  const e = 1 - Math.exp(-(o.stick ?? (PORTRAIT() ? 5 : 2.6)) * dt); this.eye.lerp(at, this.fresh ? 1 : e);
   this.at.copy(this.eye); standClear(this, this.eye, this.yaw, el, dist + (o.pull ?? 0) * this.age, dt);
 });
 // two of them together, side on
@@ -114,7 +115,7 @@ const pair = (a, b, o = {}) => mkShot({ fov: 38, ...o }, function (dt) {
 });
 // close on a face
 const face = (c, o = {}) => mkShot({ fov: 30, solo: true, ...o }, function (dt) {
-  const at = headOf(c), cy = c === D ? D.yaw : c.yaw, dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.35 : 1), el = o.el ?? 0.03;
+  const at = headOf(c), cy = c === D ? D.yaw : c.yaw, dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.6 : 1), el = o.el ?? 0.03;
   if (this.fresh) { const dy = Math.atan2(D.pos.x - at.x, D.pos.z - at.z), dd = Math.hypot(D.pos.x - at.x, D.pos.z - at.z); let y = cy + (o.az ?? 0.45);
     if (c !== D && dd < dist + 1.6) { const g = angDiff(dy, y), need = 0.75 + 0.5 * clamp(1.5 - dd, 0, 1); if (Math.abs(g) < need) y = dy + need * (g < 0 ? -1 : 1); } // never from behind the diver's back
     this.yaw = openYaw(y, el, dist, [at]); if (Math.abs(angDiff(dy, this.yaw)) < 0.5 && c !== D) this.yaw = y; this.eye = at.clone(); this.rel = angDiff(cy, this.yaw); }
@@ -173,7 +174,7 @@ function showCamera(dt, t) {
   const sw = 0.022 * cine.sway * Math.min(1, _pp.distanceTo(_pa) / 4); _pp.x += Math.sin(t * 0.53) * sw + Math.sin(t * 0.31 + 2) * sw; _pp.y += Math.sin(t * 0.41 + 1) * sw; _pp.z += Math.cos(t * 0.47) * sw;
   cine.pos.copy(_pp); cine.at.copy(_pa); camera.position.copy(_pp); camera.up.set(0, 1, 0); camera.lookAt(_pa);
   fov = PORTRAIT() ? fov * 1.22 : fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); const sc = H * pixelRatio / (2 * Math.tan(fov * PI / 360)); for (const p of [glow, puffs, hearts, bubbles]) p.mat.uniforms.uScale.value = sc; snowM.uniforms.uScale.value = sc; }
-  const half = Math.tan(fov * PI / 360); if (PORTRAIT()) tx *= 0.35; if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
+  const half = Math.tan(fov * PI / 360); if (PORTRAIT()) { tx *= 0.2; ty -= 0.08; } // tall screens: keep people in the middle and show more sea above if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
   fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = lerp(4.5, 3, nightNow); diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;

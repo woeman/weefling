@@ -99,7 +99,7 @@ function* postcard(o) {
   Object.assign(look, LOOK0, o.look); wear(); if (o.hour) watch.hour = o.hour; frame.h = -1;
   o.set && o.set(); putDiver(o.from[0], o.from[1], o.face); const aim = shot(o.shot()); aim.ty = o.ty ?? 0.07; settleIn(); // a little high, to leave room for the writing
   yield* walk(new V3(midX() + o.at[0], 0, o.at[1]), { r: 0.35, k: 0.75, most: 5 }); if (o.oops) yield* o.oops();
-  pose(o.pose, o.yaw); yield* sec(1.8); o.smile && o.smile(); yield* sec(o.hold ?? 2.8); aim.o.soft = o.soft ?? aim.o.soft; snapCard(o.name);
+  pose(o.pose, o.yaw); yield* sec(1.8); o.smile && o.smile(); yield* sec(o.hold ?? 3.6); aim.o.soft = o.soft ?? aim.o.soft; snapCard(o.name);
 }
 const POSTCARDS = {
   home: { name: 'Home sweet home', hour: 7.4, look: { helmet: 'brass', suit: 'canvas', top: 'flower' }, get from() { return atHome(2.6, 10.6); }, get at() { return atHome(1.6, 9.2); }, pose: 'wave', shot: () => past(() => new V3(HOME.x, 2.6, HOME.z), { dist: 4.4, el: 0.03, mix: 0.45, fov: 42, tx: 0, az: -0.35 }) },

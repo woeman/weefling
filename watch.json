@@ -4,15 +4,15 @@
     {
       "id": "roam",
       "title": "First light to last",
-      "seconds": 931,
+      "seconds": 938,
       "chapters": [
         {
           "title": "First light",
-          "seconds": 90
+          "seconds": 94
         },
         {
           "title": "One patch at a time",
-          "seconds": 43
+          "seconds": 42
         },
         {
           "title": "Turtle shelf",
@@ -24,7 +24,7 @@
         },
         {
           "title": "The blue deep",
-          "seconds": 73
+          "seconds": 76
         },
         {
           "title": "The quiet side",
@@ -36,7 +36,7 @@
         },
         {
           "title": "Golden hour",
-          "seconds": 69
+          "seconds": 70
         },
         {
           "title": "Through the old gate",
@@ -63,7 +63,7 @@
     {
       "id": "dark",
       "title": "After dark",
-      "seconds": 232,
+      "seconds": 231,
       "chapters": [
         {
           "title": "Lamps on",
@@ -79,14 +79,14 @@
         },
         {
           "title": "Until morning",
-          "seconds": 51
+          "seconds": 50
         }
       ]
     },
     {
       "id": "bloom",
       "title": "Bringing it back",
-      "seconds": 145,
+      "seconds": 146,
       "chapters": [
         {
           "title": "Pale water",
@@ -94,7 +94,7 @@
         },
         {
           "title": "Colour runs",
-          "seconds": 41
+          "seconds": 42
         },
         {
           "title": "All of it",
@@ -105,19 +105,19 @@
     {
       "id": "postcards",
       "title": "Postcards",
-      "seconds": 116,
+      "seconds": 126,
       "chapters": [
         {
           "title": "Morning post",
-          "seconds": 38
+          "seconds": 41
         },
         {
           "title": "Afternoon post",
-          "seconds": 36
+          "seconds": 39
         },
         {
           "title": "Night post",
-          "seconds": 42
+          "seconds": 46
         }
       ]
     }
