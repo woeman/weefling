@@ -33,7 +33,7 @@ function* allOfIt() {
 const NIGHT = { patches: ALL6, slow: 0.52, sway: 1.5, look: { suit: 'navy', helmet: 'brass', top: 'star' } };
 function* lampsOn() {
   demoReef({ ...NIGHT, hour: 19.1, decor: YARD, bell: BELLE }); settleIn(); const [hx, hz] = atHome(0.6, 9.6); putDiver(hx, hz, home.g.rotation.y); putCreature('ember', hx + 1, hz + 0.6);
-  shot(fly([[hx + 5.5, 2.6, hz + 6], [hx + 3.6, 1.7, hz + 4.6], [hx + 1.8, 1.1, hz + 3.4]], [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
+  shot(fly([[5, 2.6, 18], [3.6, 1.7, 15.4], [1.9, 1.1, 12.9]].map(([x, y, z]) => { const [u, v] = atHome(x, z); return [u, y, v]; }), [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
   shot(face(D, { az: 0.35, soft: 0.8 }), 3); yield* sec(4.5); hello(cr('ember')); yield* lookAt(cr('ember'), 1.6); shot(pair(D, cr('ember'), { dist: 3.4, fov: 34, soft: 0.7 }), 2.5); yield* sec(4);
   shot(follow({ dist: 3.8, az: -0.85, el: -0.02, tx: 0.15, fov: 42, soft: 0.7 })); yield* during(path([[hx - 3, hz + 3.4], [-3, 19.6], [-6.2, 19]], { k: 0.8 }), [[7, () => shot(ahead({ d: 5, h: 0.35, up: 0.3, fov: 42, soft: 0.6 }))], [15, () => shot(follow({ dist: 4.4, az: -0.5, el: 0, up: 0.5, tx: 0.13, fov: 46 }))]]);
   shot(past(cr('lumen'), { dist: 2.8, el: -0.06, mix: 0.55, fov: 44 }), 3); yield* walk(new V3(-7, 0, 17.4), { r: 0.6, k: 0.6 }); yield* lookAt(cr('lumen'), 2); hello(cr('lumen'));

@@ -82,10 +82,16 @@ function openYaw(yaw, el, dist, points, was) { // the nearest angle to the one a
 }
 // stands there, or as near round to it as leaves the view open: leans aside early rather than ending up in a rock
 function standClear(s, pivot, yaw, el, dist, dt) {
-  s.pv = pivot; s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
-  if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); const shut = clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1, mess = shut ? 9 : clutter(pivot, _p);
-    if (mess > 0.7) { const y = openYaw(yaw + s.wd * 0.5, el, dist, [pivot]); if (shut || clutter(pivot, stand(_p, pivot, y, el, dist)) < mess - 0.35 && clearTo(pivot, _p) > 0.97) s.wd = angDiff(yaw, y); } }
-  s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); stand(s.pos, pivot, yaw + s.dg, el, dist);
+  s.pv = pivot; s.wd ??= 0; s.we ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
+  if (s.fresh || s.dt2 <= 0) {
+    s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el + s.we, dist); const shut = clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1, mess = shut ? 9 : clutter(pivot, _p);
+    if (mess > 0.6) { // coral or branches across the picture: a little round, or a little higher
+      let best = mess - 0.3, y = s.wd, e = s.we;
+      for (const up of [0, 0.13, 0.24]) { const w = openYaw(yaw + s.wd * 0.5, el + up, dist, [pivot]); stand(_p, pivot, w, el + up, dist); const c = (clearTo(pivot, _p) < 0.97 ? 8 : 0) + clutter(pivot, _p) + up * 0.8; if (c < best - 0.05) { best = c; y = angDiff(yaw, w); e = up; } }
+      s.wd = y; s.we = e;
+    }
+  }
+  s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); s.de = s.fresh ? s.we : damp(s.de, s.we, 1, dt); stand(s.pos, pivot, yaw + s.dg, el + s.de, dist);
 }
 // walks with someone. az: angle round from directly behind; el: height angle; sun: 0 to 1, how much to prefer looking into the light
 const follow = (o = {}) => mkShot(o, function (dt) {
@@ -147,7 +153,7 @@ function ahead(o = {}) {
   return tripod(best[0], best[1], o.h ?? 0.7, { fov: 40, ...o });
 }
 // glides along a line of points while looking along another
-const fly = (pts, looks, secs, o = {}) => { const P = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), L = new THREE.CatmullRomCurve3(looks.map(p => new V3(...p))); return mkShot(o, function () { const k = smooth(0, 1, clamp(this.age / secs, 0, 1)) * 0.7 + clamp(this.age / secs, 0, 1) * 0.3; P.getPoint(k, this.pos); L.getPoint(k, this.at); this.pos.x += midX(); this.at.x += midX(); if (o.with) { this.at.lerp(headOf(o.with), o.withK ?? 0.5); } this.pos.y = Math.max(this.pos.y, groundH(this.pos.x, this.pos.z) + 0.4); }); };
+const fly = (pts, looks, secs, o = {}) => { const P = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), L = new THREE.CatmullRomCurve3(looks.map(p => new V3(...p))); return mkShot({ free: true, ...o }, function () { const k = smooth(0, 1, clamp(this.age / secs, 0, 1)) * 0.7 + clamp(this.age / secs, 0, 1) * 0.3; P.getPoint(k, this.pos); L.getPoint(k, this.at); this.pos.x += midX(); this.at.x += midX(); if (o.with) { this.at.lerp(headOf(o.with), o.withK ?? 0.5); } this.pos.y = Math.max(this.pos.y, groundH(this.pos.x, this.pos.z) + 0.4); }); };
 // circles a spot
 const orbit = (at, o = {}) => mkShot(o, function (dt) { const a = typeof at === 'function' ? at() : at; if (this.fresh) this.yaw = o.yaw ?? openYaw(o.az ?? 0, o.el ?? 0.15, (o.dist ?? 7) * wide(), [a]); this.at.copy(a); standClear(this, a, this.yaw + this.age * (o.drift ?? 0.05), (o.el ?? 0.15) + (o.rise ?? 0) * this.age, ((o.dist ?? 7) + (o.pull ?? 0) * this.age) * wide(), dt); });
 

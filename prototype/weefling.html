@@ -4348,10 +4348,16 @@ function openYaw(yaw, el, dist, points, was) { // the nearest angle to the one a
 }
 // stands there, or as near round to it as leaves the view open: leans aside early rather than ending up in a rock
 function standClear(s, pivot, yaw, el, dist, dt) {
-  s.pv = pivot; s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
-  if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); const shut = clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1, mess = shut ? 9 : clutter(pivot, _p);
-    if (mess > 0.7) { const y = openYaw(yaw + s.wd * 0.5, el, dist, [pivot]); if (shut || clutter(pivot, stand(_p, pivot, y, el, dist)) < mess - 0.35 && clearTo(pivot, _p) > 0.97) s.wd = angDiff(yaw, y); } }
-  s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); stand(s.pos, pivot, yaw + s.dg, el, dist);
+  s.pv = pivot; s.wd ??= 0; s.we ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
+  if (s.fresh || s.dt2 <= 0) {
+    s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el + s.we, dist); const shut = clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1, mess = shut ? 9 : clutter(pivot, _p);
+    if (mess > 0.6) { // coral or branches across the picture: a little round, or a little higher
+      let best = mess - 0.3, y = s.wd, e = s.we;
+      for (const up of [0, 0.13, 0.24]) { const w = openYaw(yaw + s.wd * 0.5, el + up, dist, [pivot]); stand(_p, pivot, w, el + up, dist); const c = (clearTo(pivot, _p) < 0.97 ? 8 : 0) + clutter(pivot, _p) + up * 0.8; if (c < best - 0.05) { best = c; y = angDiff(yaw, w); e = up; } }
+      s.wd = y; s.we = e;
+    }
+  }
+  s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); s.de = s.fresh ? s.we : damp(s.de, s.we, 1, dt); stand(s.pos, pivot, yaw + s.dg, el + s.de, dist);
 }
 // walks with someone. az: angle round from directly behind; el: height angle; sun: 0 to 1, how much to prefer looking into the light
 const follow = (o = {}) => mkShot(o, function (dt) {
@@ -4413,7 +4419,7 @@ function ahead(o = {}) {
   return tripod(best[0], best[1], o.h ?? 0.7, { fov: 40, ...o });
 }
 // glides along a line of points while looking along another
-const fly = (pts, looks, secs, o = {}) => { const P = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), L = new THREE.CatmullRomCurve3(looks.map(p => new V3(...p))); return mkShot(o, function () { const k = smooth(0, 1, clamp(this.age / secs, 0, 1)) * 0.7 + clamp(this.age / secs, 0, 1) * 0.3; P.getPoint(k, this.pos); L.getPoint(k, this.at); this.pos.x += midX(); this.at.x += midX(); if (o.with) { this.at.lerp(headOf(o.with), o.withK ?? 0.5); } this.pos.y = Math.max(this.pos.y, groundH(this.pos.x, this.pos.z) + 0.4); }); };
+const fly = (pts, looks, secs, o = {}) => { const P = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), L = new THREE.CatmullRomCurve3(looks.map(p => new V3(...p))); return mkShot({ free: true, ...o }, function () { const k = smooth(0, 1, clamp(this.age / secs, 0, 1)) * 0.7 + clamp(this.age / secs, 0, 1) * 0.3; P.getPoint(k, this.pos); L.getPoint(k, this.at); this.pos.x += midX(); this.at.x += midX(); if (o.with) { this.at.lerp(headOf(o.with), o.withK ?? 0.5); } this.pos.y = Math.max(this.pos.y, groundH(this.pos.x, this.pos.z) + 0.4); }); };
 // circles a spot
 const orbit = (at, o = {}) => mkShot(o, function (dt) { const a = typeof at === 'function' ? at() : at; if (this.fresh) this.yaw = o.yaw ?? openYaw(o.az ?? 0, o.el ?? 0.15, (o.dist ?? 7) * wide(), [a]); this.at.copy(a); standClear(this, a, this.yaw + this.age * (o.drift ?? 0.05), (o.el ?? 0.15) + (o.rise ?? 0) * this.age, ((o.dist ?? 7) + (o.pull ?? 0) * this.age) * wide(), dt); });
 
@@ -4751,7 +4757,7 @@ const PROGRAMMES = {
   bloom: { title: 'Bringing it back', chapters: [{ title: 'Pale water', words: 'A pale little reef', play: paleWater }, { title: 'Colour runs', play: colourRuns }, { title: 'All of it', play: allOfIt }] },
   postcards: { title: 'Postcards', chapters: [{ title: 'Morning post', play: morningPost }, { title: 'Afternoon post', play: afternoonPost }, { title: 'Night post', play: nightPost }] },
 };
-const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":938,"chapters":[{"title":"First light","seconds":94},{"title":"One patch at a time","seconds":42},{"title":"Turtle shelf","seconds":75},{"title":"Under the arch","seconds":66},{"title":"The blue deep","seconds":76},{"title":"The quiet side","seconds":75},{"title":"The pebble garden","seconds":62},{"title":"Golden hour","seconds":70},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":231,"chapters":[{"title":"Lamps on","seconds":55},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":50}]},{"id":"bloom","title":"Bringing it back","seconds":146,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":42},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":41},{"title":"Afternoon post","seconds":39},{"title":"Night post","seconds":46}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
+const WATCH_LIST = {"game":"weefling","styles":[{"id":"roam","title":"First light to last","seconds":953,"chapters":[{"title":"First light","seconds":102},{"title":"One patch at a time","seconds":43},{"title":"Turtle shelf","seconds":75},{"title":"Under the arch","seconds":67},{"title":"The blue deep","seconds":78},{"title":"The quiet side","seconds":75},{"title":"The pebble garden","seconds":66},{"title":"Golden hour","seconds":69},{"title":"Through the old gate","seconds":95},{"title":"Tidewick wakes","seconds":87},{"title":"Making it home","seconds":60},{"title":"Lantern hollow","seconds":67},{"title":"Under the great jellies","seconds":69}]},{"id":"dark","title":"After dark","seconds":232,"chapters":[{"title":"Lamps on","seconds":55},{"title":"Slow water","seconds":65},{"title":"The lamplit village","seconds":61},{"title":"Until morning","seconds":51}]},{"id":"bloom","title":"Bringing it back","seconds":145,"chapters":[{"title":"Pale water","seconds":50},{"title":"Colour runs","seconds":41},{"title":"All of it","seconds":54}]},{"id":"postcards","title":"Postcards","seconds":126,"chapters":[{"title":"Morning post","seconds":41},{"title":"Afternoon post","seconds":39},{"title":"Night post","seconds":46}]}]}; // build.mjs puts watch.json here, which holds each chapter's measured length
 if (WATCH_LIST) for (const w of WATCH_LIST.styles) if (PROGRAMMES[w.id]) w.chapters.forEach((c, i) => { if (PROGRAMMES[w.id].chapters[i]) PROGRAMMES[w.id].chapters[i].seconds = c.seconds; });
 
 // ---------------------------------------------------------------- the wardrobe view and photo mode
@@ -5109,7 +5115,7 @@ function* allOfIt() {
 const NIGHT = { patches: ALL6, slow: 0.52, sway: 1.5, look: { suit: 'navy', helmet: 'brass', top: 'star' } };
 function* lampsOn() {
   demoReef({ ...NIGHT, hour: 19.1, decor: YARD, bell: BELLE }); settleIn(); const [hx, hz] = atHome(0.6, 9.6); putDiver(hx, hz, home.g.rotation.y); putCreature('ember', hx + 1, hz + 0.6);
-  shot(fly([[hx + 5.5, 2.6, hz + 6], [hx + 3.6, 1.7, hz + 4.6], [hx + 1.8, 1.1, hz + 3.4]], [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
+  shot(fly([[5, 2.6, 18], [3.6, 1.7, 15.4], [1.9, 1.1, 12.9]].map(([x, y, z]) => { const [u, v] = atHome(x, z); return [u, y, v]; }), [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
   shot(face(D, { az: 0.35, soft: 0.8 }), 3); yield* sec(4.5); hello(cr('ember')); yield* lookAt(cr('ember'), 1.6); shot(pair(D, cr('ember'), { dist: 3.4, fov: 34, soft: 0.7 }), 2.5); yield* sec(4);
   shot(follow({ dist: 3.8, az: -0.85, el: -0.02, tx: 0.15, fov: 42, soft: 0.7 })); yield* during(path([[hx - 3, hz + 3.4], [-3, 19.6], [-6.2, 19]], { k: 0.8 }), [[7, () => shot(ahead({ d: 5, h: 0.35, up: 0.3, fov: 42, soft: 0.6 }))], [15, () => shot(follow({ dist: 4.4, az: -0.5, el: 0, up: 0.5, tx: 0.13, fov: 46 }))]]);
   shot(past(cr('lumen'), { dist: 2.8, el: -0.06, mix: 0.55, fov: 44 }), 3); yield* walk(new V3(-7, 0, 17.4), { r: 0.6, k: 0.6 }); yield* lookAt(cr('lumen'), 2); hello(cr('lumen'));

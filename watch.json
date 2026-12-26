@@ -4,15 +4,15 @@
     {
       "id": "roam",
       "title": "First light to last",
-      "seconds": 938,
+      "seconds": 953,
       "chapters": [
         {
           "title": "First light",
-          "seconds": 94
+          "seconds": 102
         },
         {
           "title": "One patch at a time",
-          "seconds": 42
+          "seconds": 43
         },
         {
           "title": "Turtle shelf",
@@ -20,11 +20,11 @@
         },
         {
           "title": "Under the arch",
-          "seconds": 66
+          "seconds": 67
         },
         {
           "title": "The blue deep",
-          "seconds": 76
+          "seconds": 78
         },
         {
           "title": "The quiet side",
@@ -32,11 +32,11 @@
         },
         {
           "title": "The pebble garden",
-          "seconds": 62
+          "seconds": 66
         },
         {
           "title": "Golden hour",
-          "seconds": 70
+          "seconds": 69
         },
         {
           "title": "Through the old gate",
@@ -63,7 +63,7 @@
     {
       "id": "dark",
       "title": "After dark",
-      "seconds": 231,
+      "seconds": 232,
       "chapters": [
         {
           "title": "Lamps on",
@@ -79,14 +79,14 @@
         },
         {
           "title": "Until morning",
-          "seconds": 50
+          "seconds": 51
         }
       ]
     },
     {
       "id": "bloom",
       "title": "Bringing it back",
-      "seconds": 146,
+      "seconds": 145,
       "chapters": [
         {
           "title": "Pale water",
@@ -94,7 +94,7 @@
         },
         {
           "title": "Colour runs",
-          "seconds": 42
+          "seconds": 41
         },
         {
           "title": "All of it",
