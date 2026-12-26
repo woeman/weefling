@@ -48,7 +48,11 @@ function clearTo(a, b, skip = 0.7) { // how much of the way from a to b is open 
 
 let _trees = null; const smallTrees = () => _trees || (_trees = colliders.filter(c => c.r === 0.35 && c.x < 200)); // the little lantern trees hang their lights at lens height
 function clutter(a, b) { // coral and branches in the way, worst when they are close to the lens. 0 to 1
-  const L = a.distanceTo(b); let c = 0; for (let d = 1.1; d < L + 0.2; d += 0.4) { _l.lerpVectors(a, b, d / L); if (solidAt(_l.x, _l.y, _l.z) === 2) c += L - d < 1.7 ? 0.8 : L - d < 3 ? 0.4 : 0.18; if (L - d < 3 && place.at === 'reef' && KELP_GROVES.some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < k.r)) c += 0.2; if (L - d < 3 && place.at === 'reef' && smallTrees().some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < 1.7)) c += 0.4; } return Math.min(1.5, c);
+  const L = a.distanceTo(b); let c = 0; for (let d = 1.1; d < L + 0.2; d += 0.4) { _l.lerpVectors(a, b, d / L); if (solidAt(_l.x, _l.y, _l.z) === 2) c += L - d < 1.7 ? 0.8 : L - d < 3 ? 0.4 : 0.18; if (L - d < 3 && place.at === 'reef' && KELP_GROVES.some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < k.r)) c += 0.2; if (L - d < 3 && place.at === 'reef' && smallTrees().some(k => Math.hypot(k.x - _l.x, k.z - _l.z) < 1.7)) c += 0.4; } for (const id of ORDER) { // and somebody swimming between the lens and whoever this is about
+    const q = creatures[id]; if (!q.present || !q.model.root.visible) continue; const B = bodyOf(q), qx = q.pos.x - a.x, qy = q.pos.y + B.y - a.y, qz = q.pos.z - a.z; if (Math.hypot(qx, qy, qz) < B.r + 0.6) continue;
+    const k = clamp((qx * (b.x - a.x) + qy * (b.y - a.y) + qz * (b.z - a.z)) / (L * L || 1), 0, 1), off = Math.hypot(qx - (b.x - a.x) * k, qy - (b.y - a.y) * k, qz - (b.z - a.z) * k); if (off < B.r * (0.7 + 0.5 * k) + 0.25 + k * 0.5) c += 0.9;
+  }
+  return Math.min(1.5, c);
 }
 
 // ---- the camera: each shot says where to stand and what to look at; changing shots either glides across or cuts
@@ -130,7 +134,7 @@ const face = (c, o = {}) => mkShot({ fov: 30, solo: true, ...o }, function (dt) 
   this.at.copy(this.eye); this.at.y += o.up ?? 0; standClear(this, this.at, this.yaw, el, dist - Math.min(dist * 0.22, this.age * (o.push ?? 0.05)), dt);
 });
 // from just behind the diver, looking at someone or something. big: a tall thing beyond, so stay low and look up
-const past = (target, o = {}) => mkShot(o, function (dt) {
+const past = (target, o = {}) => mkShot({ soft: 0.16, ...o }, function (dt) {
   const T = typeof target === 'function' ? target() : headOf(target), d = headOf(D), dx = T.x - d.x, dz = T.z - d.z;
   if (this.fresh) { this.yaw = openYaw(Math.atan2(-dx, -dz) + (o.az ?? 0.3), o.el ?? 0.02, (o.dist ?? 3.4) * wide(), [d]); this.eye = d.clone(); this.T = T.clone(); this.off = angDiff(Math.atan2(-dx, -dz), this.yaw); }
   this.T.lerp(T, 1 - Math.exp(-2 * dt)); this.off += (o.drift ?? 0.012) * dt; this.yaw = dampAng(this.yaw, Math.atan2(this.eye.x - this.T.x, this.eye.z - this.T.z) + this.off, 0.8, dt); this.eye.lerp(d, 1 - Math.exp(-2.4 * dt));
