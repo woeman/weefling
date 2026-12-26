@@ -61,10 +61,10 @@ function shot(s, glide = 0) { // glide: seconds to ease across from the last sho
 }
 const bodies = {}; // how tall and how big everyone is, measured once
 function bodyOf(c) {
-  const id = c.id; if (!id || !c.model) return { y: 0, r: 0 }; if (bodies[id]) return bodies[id];
-  const root = c.model.root, box = new THREE.Box3(), b = new THREE.Box3(), was = root.visible; root.visible = true; root.updateMatrixWorld(true);
-  root.traverse(o => { if (o.isMesh && o.visible && !(o.material.transparent && c.id !== 'lumen')) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } }); root.visible = was;
-  const z = box.getSize(new V3()); return bodies[id] = { y: (box.min.y + box.max.y) / 2 - root.position.y, r: clamp(Math.hypot(Math.min(z.x, z.z), z.y) / 2, 0.3, 1.6) };
+  const id = c.id; if (!id || !c.model) return { y: 0, r: 0, f: 0 }; if (bodies[id]) return bodies[id];
+  const root = c.model.root, box = new THREE.Box3(), b = new THREE.Box3(), was = root.visible, rot = root.rotation.clone(); root.visible = true; root.rotation.set(0, 0, 0); root.updateMatrixWorld(true);
+  root.traverse(o => { if (o.isMesh && o.visible && !(o.material.transparent && c.id !== 'lumen')) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } }); root.visible = was; root.rotation.copy(rot);
+  const z = box.getSize(new V3()); return bodies[id] = { y: (box.min.y + box.max.y) / 2 - root.position.y, r: clamp(Math.hypot(Math.min(z.x, z.z), z.y) / 2, 0.3, 1.6), f: clamp((z.z - Math.max(z.y, 0.6)) * 0.28, 0, 0.9) }; // f: how far forward the face is on somebody long
 }
 const headOf = (c, k) => c === D || !c ? new V3(D.pos.x, D.pos.y + 1.12, D.pos.z) : new V3(c.pos.x, c.pos.y + bodyOf(c).y + bodyOf(c).r * (k ?? 0.1), c.pos.z);
 const wide = () => PORTRAIT() ? 1.45 : W / H < 1.4 ? 1.12 : 1;
@@ -121,7 +121,7 @@ const pair = (a, b, o = {}) => mkShot({ fov: 38, ...o }, function (dt) {
 });
 // close on a face
 const face = (c, o = {}) => mkShot({ fov: 30, solo: true, ...o }, function (dt) {
-  const at = headOf(c), cy = c === D ? D.yaw : c.yaw, dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.6 : 1), el = o.el ?? 0.03;
+  const at = headOf(c), cy = c === D ? D.yaw : c.yaw; if (c !== D) { at.x += Math.sin(cy) * bodyOf(c).f; at.z += Math.cos(cy) * bodyOf(c).f; } const dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.6 : 1), el = o.el ?? 0.03;
   if (this.fresh) { const dy = Math.atan2(D.pos.x - at.x, D.pos.z - at.z), dd = Math.hypot(D.pos.x - at.x, D.pos.z - at.z); let y = cy + (o.az ?? 0.45);
     if (c !== D && dd < dist + 1.6) { const g = angDiff(dy, y), need = 0.75 + 0.5 * clamp(1.5 - dd, 0, 1); if (Math.abs(g) < need) y = dy + need * (g < 0 ? -1 : 1); } // never from behind the diver's back
     this.yaw = openYaw(y, el, dist, [at]); if (Math.abs(angDiff(dy, this.yaw)) < 0.5 && c !== D) this.yaw = y; this.eye = at.clone(); this.rel = angDiff(cy, this.yaw); }
@@ -177,6 +177,7 @@ function showCamera(dt, t) {
   }
   const mx = midX(), r = Math.hypot(_pp.x - mx, _pp.z), lim = 40; if (r > lim) { _pp.x = mx + (_pp.x - mx) * lim / r; _pp.z *= lim / r; }
   _pp.y = Math.max(_pp.y, groundH(_pp.x, _pp.z) + 0.3);
+  { const x = _pp.x - D.pos.x, z = _pp.z - D.pos.z, y = _pp.y - D.pos.y - 1.1, L = Math.hypot(x, y, z), h = Math.hypot(x, z) || 1; if (L < 2.1 && !s.o.free) { const k = Math.sqrt(Math.max(0, 2.1 * 2.1 - y * y)) - h; if (k > 0) { _pp.x += x / h * k; _pp.z += z / h * k; } } } // step back when the diver walks right up to the lens
   const sw = 0.022 * cine.sway * Math.min(1, _pp.distanceTo(_pa) / 4); _pp.x += Math.sin(t * 0.53) * sw + Math.sin(t * 0.31 + 2) * sw; _pp.y += Math.sin(t * 0.41 + 1) * sw; _pp.z += Math.cos(t * 0.47) * sw;
   cine.pos.copy(_pp); cine.at.copy(_pa); camera.position.copy(_pp); camera.up.set(0, 1, 0); camera.lookAt(_pa);
   fov = PORTRAIT() ? fov * 1.22 : fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); const sc = H * pixelRatio / (2 * Math.tan(fov * PI / 360)); for (const p of [glow, puffs, hearts, bubbles]) p.mat.uniforms.uScale.value = sc; snowM.uniforms.uScale.value = sc; }
