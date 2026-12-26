@@ -27,7 +27,7 @@ function lensTick(dt, s, k) { // s: the shot. `soft` is how strong, 0 to 1
   if (!lens) return;
   if (dt > 1 / 27) lensNow.lag += dt; else lensNow.lag = Math.max(0, lensNow.lag - dt * 0.6); if (lensNow.lag > 1.6 && !globalThis.__lensStays) lensNow.off = true;
   const target = camera.position.distanceTo(s.pv || cine.at), snap = s.age < dt * 1.5 && cine.k >= 1; lensNow.focus = snap ? target : damp(lensNow.focus, target, 3, dt);
-  const soft = (s.o.soft ?? clamp(1.25 - target / 14, 0.12, 0.8)); lensNow.wide = snap ? soft : damp(lensNow.wide, soft, 1.5, dt);
+  const soft = (s.o.soft ?? clamp(0.85 - target / 18, 0.1, 0.6)); lensNow.wide = snap ? soft : damp(lensNow.wide, soft, 1.5, dt);
   const u = lens.uniforms; u.uFocus.value = lensNow.focus; u.uWide.value = lensNow.wide * 0.02; u.uAsp.value = camera.aspect; u.uNear.value = camera.near; u.uFar.value = camera.far;
   lens.enabled = show.on && !lensNow.off && lensNow.wide > 0.04;
 }
