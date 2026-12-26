@@ -4,15 +4,15 @@
     {
       "id": "roam",
       "title": "First light to last",
-      "seconds": 936,
+      "seconds": 931,
       "chapters": [
         {
           "title": "First light",
-          "seconds": 94
+          "seconds": 90
         },
         {
           "title": "One patch at a time",
-          "seconds": 42
+          "seconds": 43
         },
         {
           "title": "Turtle shelf",
@@ -20,7 +20,7 @@
         },
         {
           "title": "Under the arch",
-          "seconds": 67
+          "seconds": 66
         },
         {
           "title": "The blue deep",
@@ -36,7 +36,7 @@
         },
         {
           "title": "Golden hour",
-          "seconds": 70
+          "seconds": 69
         },
         {
           "title": "Through the old gate",
@@ -63,7 +63,7 @@
     {
       "id": "dark",
       "title": "After dark",
-      "seconds": 231,
+      "seconds": 232,
       "chapters": [
         {
           "title": "Lamps on",
@@ -79,7 +79,7 @@
         },
         {
           "title": "Until morning",
-          "seconds": 50
+          "seconds": 51
         }
       ]
     },
@@ -105,7 +105,7 @@
     {
       "id": "postcards",
       "title": "Postcards",
-      "seconds": 126,
+      "seconds": 116,
       "chapters": [
         {
           "title": "Morning post",
@@ -113,7 +113,7 @@
         },
         {
           "title": "Afternoon post",
-          "seconds": 46
+          "seconds": 36
         },
         {
           "title": "Night post",

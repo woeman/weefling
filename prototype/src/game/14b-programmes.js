@@ -134,7 +134,7 @@ function* tidewickWakes() {
   yield* cutTo(() => { putDiver(0.4, -8.5, PI); shot(follow({ dist: 5, az: 0.4, el: 0.0, up: 0.8, tx: -0.12, fov: 48 })); }); yield* path([[0.6, -12]], { k: 0.55 }); yield* lightUp('hill', 1);
   // every lamp is lit: the bell rings itself, then the diver goes to give it one more
   shot(fly([[9, 11, 24], [6, 12, 15], [3, 11, 7]], [[0, 3, 0], [0, 4, -8], [0, 5, -20]], 11, { fov: 50, free: true, soft: 0.05 })); yield* during(path([[0.4, -17], [0.2, -18]], { k: 0.4 }), []); yield* sec(6);
-  shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 6.6, el: -0.08, drift: 0.07, fov: 48, az: 0.4, solo: true })); yield* sec(1); ringBell(1); D.wave = 1.6; yield* sec(7);
+  shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 6.6, el: -0.08, drift: 0.07, fov: 48, az: 0.4, solo: true, free: true })); yield* sec(1); ringBell(1); D.wave = 1.6; yield* sec(7);
   shot(past(() => new V3(TOWN_X, 2.4, 12), { dist: 3.6, el: 0.1, mix: 0.4, fov: 52, tx: 0.12, soft: 0.1 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 10) }, 1.6); yield* sec(9);
 }
 function* lanternHollow() {
