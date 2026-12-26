@@ -184,7 +184,7 @@ function showCamera(dt, t) {
   const half = Math.tan(fov * PI / 360); if (PORTRAIT()) { tx *= 0.2; ty -= 0.08; } // tall screens: keep people in the middle and show more sea above if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
   if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
   G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
-  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = 3; if (grade) { grade.uniforms.uCon.value = lerp(1.22, 1.12, nightNow); grade.uniforms.uSat.value = 1.2; } // a little richer than in play diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = 3; if (grade) { grade.uniforms.uCon.value = lerp(1.22, 1.12, nightNow); grade.uniforms.uSat.value = 1.2; renderer.toneMappingExposure = lerp(0.86, 1.06, nightNow); } // a little richer than in play diver.lamp.intensity = nightNow * 4.2; if (bloom) bloom.strength = 0.3 + nightNow * 0.1;
   if (place.at === 'town') { // pale paving close to a bright lamp: hold the glare down so the colours stay
     fill.intensity = lerp(4, 1.2, nightNow); town.light.intensity = Math.min(town.light.intensity, 3.4); for (const l of LAMPS) l.halo.material.opacity *= 0.6; if (bloom) { bloom.strength = 0.27; bloom.threshold = lerp(0.95, 0.88, nightNow); } renderer.toneMappingExposure = lerp(0.97, 0.98, nightNow);
   } // the carried light stays with the diver
