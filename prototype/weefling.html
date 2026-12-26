@@ -67,7 +67,8 @@ body.watching #act,body.watching #hop{display:none}
 #veil.on{opacity:1}
 /* wardrobe and photo mode */
 #tr2{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));display:flex;gap:8px}
-body.studio #hud{opacity:0;visibility:hidden}
+body.studio #hud,body.show #hud{opacity:0;visibility:hidden}
+body.show #watchpill,body.show #toast,body.show #say,body.show #title,body.show #letter{display:none!important}
 body.studio #watchpill{display:none}
 .studio-ui{position:fixed;display:none}
 .lbl{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;font-size:14px;color:#cfeaf4}
@@ -290,6 +291,33 @@ body.decorating #act,body.decorating #hop,body.decorating #pouch,body.decorating
 </div>
 
 <script>setTimeout(function(){var b=document.getElementById('dive');if(b&&b.disabled&&b.textContent.indexOf('Filling')===0){b.textContent='Still loading…';document.getElementById('tag').textContent='The sea is taking a while. Check your connection, then reload.';}},20000);</script>
+<script data-game="weefling">// Watch me play: the shared pieces (address, fades, one caption, talking to the channel page). Plain script, no dependencies.
+// The game's own watch script calls: WatchKit.on, .style, .chapter, .tv, .ready(style, seconds), .part(title), .ended(), .failed(why), .say(text, secs), await .cut(fn)
+(() => {
+  const q = new URLSearchParams(location.search), GAME = document.currentScript?.dataset.game || 'game', CHANNEL = 'https://woeman.github.io';
+  let from = location.origin; try { if (parent !== window) from = location.ancestorOrigins?.[0] || (document.referrer ? new URL(document.referrer).origin : CHANNEL); } catch { from = CHANNEL; }
+  const to = from === location.origin ? from : CHANNEL;
+  const K = window.WatchKit = { on: q.get('watch') === '1', style: q.get('style') || '', chapter: q.has('chapter') ? +q.get('chapter') : null, tv: q.get('tv') === '1', paused: false, onpause: null, done: false };
+  const send = (event, more) => { try { parent.postMessage({ app: 'watch', event, game: GAME, ...more }, to); } catch { /* no channel listening */ } };
+  K.send = send;
+  if (!K.on) return;
+  const css = document.createElement('style');
+  css.textContent = '#wkFade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .45s ease;pointer-events:none;z-index:99998}#wkFade.on{opacity:1}#wkSay{position:fixed;left:4.5vw;bottom:5vh;max-width:70vw;color:#fff;font:italic clamp(17px,2.1vw,38px)/1.25 Georgia,serif;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.45);opacity:0;transition:opacity .8s ease;pointer-events:none;z-index:99999}#wkSay.on{opacity:.95}body.wk{cursor:none}';
+  const fade = document.createElement('div'), say = document.createElement('div'); fade.id = 'wkFade'; say.id = 'wkSay'; fade.className = 'on';
+  const put = () => { document.head.append(css); document.body.append(fade, say); document.body.classList.add('wk'); }; document.body ? put() : addEventListener('DOMContentLoaded', put);
+  let sayT = 0; const wait = s => new Promise(r => setTimeout(r, s * 1000));
+  K.fade = async on => { fade.classList.toggle('on', on); await wait(.5); };
+  K.cut = async fn => { await K.fade(true); await fn?.(); await wait(.15); await K.fade(false); };            // short fade between places
+  K.say = (text, secs = 4) => { clearTimeout(sayT); say.textContent = text; say.classList.toggle('on', !!text); if (text) sayT = setTimeout(() => say.classList.remove('on'), secs * 1000); }; // one caption at a time, a few words
+  K.ready = (style, seconds) => { K.style = style; fade.classList.remove('on'); send('ready', { style, seconds }); };
+  K.part = title => send('chapter', { title });
+  K.ended = () => { if (!K.done) { K.done = true; send('ended', { style: K.style }); } };
+  K.failed = reason => send('failed', { reason: String(reason).slice(0, 200) });
+  addEventListener('message', e => { if (e.origin !== CHANNEL && e.origin !== location.origin) return; const d = e.data; if (!d || d.app !== 'watch' || !d.do) return; K.paused = d.do === 'pause'; K.onpause?.(K.paused); });
+  const leave = () => { css.remove(); fade.remove(); say.remove(); document.body.classList.remove('wk'); K.on = false; };
+  K.leave = leave; // call when the viewer takes over
+})();
+</script>
 <script type="module">
 // Weefling: a cosy underwater life game prototype.
 // Everything here is original: models are built in code from simple shapes.
@@ -4154,7 +4182,7 @@ function startWatch() {
   document.body.classList.add('watching'); closeAll();
 }
 function stopWatch() {
-  if (!watch.on) return; watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
+  if (!watch.on) return; if (show.on) endShow(); watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
   document.body.classList.remove('watching'); closeAll(); toast('Your own reef. Have a wander.'); renderJournal();
 }
 function closeAll() { close('journal'); close('letter'); close('story'); }
@@ -4234,6 +4262,467 @@ function aiTick(dt) {
   if (g.kind === 'place' && near && near.id === g.id) doAction(near);
   watch.goal = null; watch.wait = g.after || 0.5;
 }
+
+// ---------------------------------------------------------------- watch me play, the long version: the director
+// ?watch=1 on the page's address starts it with no clicks (&style=, &chapter=, &tv=1: see watch-kit.js and watch.json).
+// The diver really walks, meets and tends; this file only decides where to go next and where the camera stands.
+// Acts are generators that run on the game's own clock, so pausing the game pauses everything. The programmes are in 14b-programmes.js.
+const WK = globalThis.WatchKit || { on: false };
+const show = { on: false, style: '', main: null, side: [], fade: 1, fadeTo: 1, fadeRate: 2, say: 0, look: null, pose: null, poseK: 0, slow: 1, paused: false, log: [], held: false, dream: 0 };
+const PORTRAIT = () => W / H < 0.8;
+
+// ---- the solid things, as a coarse grid, so the camera can tell what it can see past
+const VOX = { s: 0.5, n: 164, m: 50, y0: -3, maps: {} };
+function solidMap() {
+  const at = place.at; if (VOX.maps[at]) return VOX.maps[at];
+  const { s, n, m, y0 } = VOX, map = new Uint8Array(n * n * m), mx = midX(), a = new V3(), b = new V3(), c = new V3(), p = new V3();
+  const mark = q => { const i = Math.round((q.x - mx) / s) + n / 2, j = Math.round((q.y - y0) / s), k = Math.round(q.z / s) + n / 2; if (i >= 0 && k >= 0 && j >= 0 && i < n && k < n && j < m) map[(j * n + k) * n + i] = 1; };
+  const add = o => {
+    if (!o.isMesh || o.isInstancedMesh || !o.visible) return; const M = Array.isArray(o.material) ? o.material[0] : o.material; if (M.transparent || M.userData.sand || !o.geometry.attributes.position) return;
+    const g = o.geometry, P = g.attributes.position, I = g.index, cnt = I ? I.count : P.count; o.updateWorldMatrix(true, false);
+    for (let i = 0; i + 2 < cnt; i += 3) {
+      const [u, v, w] = I ? [I.getX(i), I.getX(i + 1), I.getX(i + 2)] : [i, i + 1, i + 2];
+      a.fromBufferAttribute(P, u).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, v).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, w).applyMatrix4(o.matrixWorld);
+      const k = Math.min(24, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.4)); if (k <= 1) { mark(a); continue; }
+      for (let x = 0; x <= k; x++) for (let y = 0; y <= k - x; y++) mark(p.set(0, 0, 0).addScaledVector(a, x / k).addScaledVector(b, y / k).addScaledVector(c, (k - x - y) / k));
+    }
+  };
+  if (at === 'reef') { scene.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.rock) add(o); }); home.g.traverse(add); gates.reef.g.traverse(add); }
+  else { town.root.traverse(o => { if (o !== town.whale.root && !(town.boats || []).some(q => q.m === o)) add(o); }); gates.town.g.traverse(add); }
+  // softer things (coral, small trees, decorations) are marked 2: the camera would rather not have them in the way, but may
+  const skip = new Set([terrain, grass, school.mesh, diver.root, dome, ...ORDER.map(id => creatures[id].model.root)]), mat4 = new THREE.Matrix4();
+  const soft = (P, M, k) => { for (let i = 0; i < P.count; i += k) { p.fromBufferAttribute(P, i).applyMatrix4(M); if (p.y < groundH(p.x, p.z) + 0.35) continue; const x = Math.round((p.x - mx) / s) + n / 2, j = Math.round((p.y - y0) / s), z = Math.round(p.z / s) + n / 2, q = (j * n + z) * n + x; if (x >= 0 && z >= 0 && j >= 0 && x < n && z < n && j < m && !map[q]) map[q] = 2; } };
+  const visit = o => {
+    if (skip.has(o) || !o.visible) return; const M = o.material && (Array.isArray(o.material) ? o.material[0] : o.material);
+    if (o.isMesh && !M.isShaderMaterial && !M.transparent && !M.userData.sand && !M.userData.rock) {
+      o.updateWorldMatrix(true, false); const P = o.geometry.attributes.position, k = Math.max(1, Math.floor(P.count / 160));
+      if (o.isInstancedMesh) { if (P.count > 40) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mat4); mat4.premultiply(o.matrixWorld); soft(P, mat4, k); } } else soft(P, o.matrixWorld, P.count > 4000 ? 3 : 1);
+    }
+    for (const c of o.children) visit(c);
+  };
+  if (at === 'reef') for (const o of scene.children) visit(o);
+  return VOX.maps[at] = map;
+}
+function solidAt(x, y, z) { const { s, n, m, y0 } = VOX, i = Math.round((x - midX()) / s) + n / 2, j = Math.round((y - y0) / s), k = Math.round(z / s) + n / 2; return i < 0 || k < 0 || j < 0 || i >= n || k >= n || j >= m ? 0 : solidMap()[(j * n + k) * n + i]; }
+const _l = new V3();
+function clearTo(a, b, skip = 0.7) { // how much of the way from a to b is open water, 0 to 1
+  const L = a.distanceTo(b); if (L < skip) return 1;
+  let inside = true; for (let d = skip; d < L + 0.3; d += 0.3) { _l.lerpVectors(a, b, d / L); const hit = solidAt(_l.x, _l.y, _l.z) === 1; if (inside && hit && d < 2.6 && d < L * 0.6) continue; inside = false; if (hit || _l.y < groundH(_l.x, _l.z) + 0.15) return Math.max(0, (d - 0.45) / L); }
+  return 1;
+}
+
+function clutter(a, b) { // coral and branches in the way, worst when they are close to the lens. 0 to 1
+  const L = a.distanceTo(b); let c = 0; for (let d = 1.1; d < L + 0.2; d += 0.4) { _l.lerpVectors(a, b, d / L); if (solidAt(_l.x, _l.y, _l.z) === 2) c += L - d < 1.7 ? 0.8 : L - d < 3 ? 0.4 : 0.18; } return Math.min(1.5, c);
+}
+
+// ---- the camera: each shot says where to stand and what to look at; changing shots either glides across or cuts
+const cine = { shot: null, from: null, k: 1, dur: 1, pos: new V3(), at: new V3(), fov: 44, tx: 0, ty: 0, clear: 1, head: 0, sway: 1 };
+const SUN_YAW = Math.atan2(-SUN_DIR.x, -SUN_DIR.z); // standing here, the camera looks towards the light
+const mkShot = (o, tick) => ({ pos: new V3(), at: new V3(), fov: o.fov ?? 44, tx: o.tx ?? 0, ty: o.ty ?? 0, age: 0, fresh: true, tick, o });
+function shot(s, glide = 0) { // glide: seconds to ease across from the last shot, 0 to cut
+  if (show.fast) glide *= 0.6;
+  if (glide && cine.shot) { cine.from = cine.shot; cine.k = 0; cine.dur = glide; } else { cine.from = null; cine.k = 1; cine.clear = 1; }
+  cine.shot = s; return s;
+}
+const bodies = {}; // how tall and how big everyone is, measured once
+function bodyOf(c) {
+  const id = c.id; if (!id || !c.model) return { y: 0, r: 0 }; if (bodies[id]) return bodies[id];
+  const root = c.model.root, box = new THREE.Box3(), b = new THREE.Box3(), was = root.visible; root.visible = true; root.updateMatrixWorld(true);
+  root.traverse(o => { if (o.isMesh && o.visible && !(o.material.transparent && c.id !== 'lumen')) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } }); root.visible = was;
+  const z = box.getSize(new V3()); return bodies[id] = { y: (box.min.y + box.max.y) / 2 - root.position.y, r: clamp(Math.hypot(Math.min(z.x, z.z), z.y) / 2, 0.3, 1.6) };
+}
+const headOf = (c, k) => c === D || !c ? new V3(D.pos.x, D.pos.y + 1.12, D.pos.z) : new V3(c.pos.x, c.pos.y + bodyOf(c).y + bodyOf(c).r * (k ?? 0.1), c.pos.z);
+const wide = () => PORTRAIT() ? 1.32 : W / H < 1.4 ? 1.12 : 1;
+function stand(out, at, yaw, el, dist) { const cp = Math.cos(el); out.set(at.x + Math.sin(yaw) * cp * dist, at.y + Math.sin(el) * dist, at.z + Math.cos(yaw) * cp * dist); const f = groundH(out.x, out.z) + 0.35; if (out.y < f) out.y = f; return out; }
+const TRY = [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5, 1.9, -1.9, 2.4, -2.4, PI];
+const _p = new V3(), _q = new V3();
+function openYaw(yaw, el, dist, points, was) { // the nearest angle to the one asked for that can see everything it should
+  let best = yaw, bs = -1e9;
+  for (const t of TRY) {
+    const y = yaw + t; let s = -Math.abs(t) * 0.55; if (was !== undefined) s -= Math.abs(angDiff(was, y)) * 0.35;
+    for (const p of points) { stand(_p, p, y, el, dist); const mx = midX(); s += (clearTo(p, _p) * 2.4 - clutter(p, _p) * 1.1) / points.length; if (Math.hypot(_p.x - mx, _p.z) > 39) s -= 1.5; }
+    if (s > bs) { bs = s; best = y; }
+  }
+  return best;
+}
+// stands there, or as near round to it as leaves the view open: leans aside early rather than ending up in a rock
+function standClear(s, pivot, yaw, el, dist, dt) {
+  s.wd ??= 0; s.dt2 = (s.dt2 ?? 0) - dt;
+  if (s.fresh || s.dt2 <= 0) { s.dt2 = 0.3; stand(_p, pivot, yaw + s.wd, el, dist); if (clearTo(pivot, _p) < 0.97 || solidAt(_p.x, _p.y, _p.z) === 1) s.wd = angDiff(yaw, openYaw(yaw + s.wd * 0.5, el, dist, [pivot])); }
+  s.dg = s.fresh ? s.wd : damp(s.dg, s.wd, 1.3, dt); stand(s.pos, pivot, yaw + s.dg, el, dist);
+}
+// walks with someone. az: angle round from directly behind; el: height angle; sun: 0 to 1, how much to prefer looking into the light
+const follow = (o = {}) => mkShot(o, function (dt) {
+  const who = o.who || D, at = headOf(who); at.y += o.up ?? 0;
+  const dist = (o.dist ?? 5) * wide(), el = (o.el ?? 0.14) + (o.rise ?? 0) * this.age, hv = who === D ? D.vel : who.vel;
+  if (this.fresh) { this.head = o.world ?? (who === D ? D.yaw : who.yaw); this.t2 = 0; this.eye = at.clone(); this.d = dist; this.yaw = undefined; }
+  if (o.world === undefined) { const sp = Math.hypot(hv.x, hv.z); if (sp > 0.4) this.head = dampAng(this.head, Math.atan2(hv.x, hv.z), 0.55, dt); }
+  let want = this.head + (o.world === undefined ? PI : 0) + (o.az ?? 0.5) + (o.drift ?? 0.03) * this.age; if (o.sun) want += angDiff(want, SUN_YAW) * o.sun;
+  this.t2 -= dt;
+  if (this.t2 <= 0) { this.t2 = 0.35; this.want = openYaw(want, el, dist, [at, _q.copy(at).addScaledVector(hv, 1.1).setY(at.y).clone()], this.yaw); } else this.want = this.want ?? want;
+  if (this.yaw === undefined) this.yaw = this.want;
+  const step = clamp(angDiff(this.yaw, this.want) * (o.turn ?? 0.75), -0.7, 0.7) * dt; this.w = damp(this.w ?? 0, step / Math.max(dt, 1e-4), 2.2, dt); this.yaw += this.w * dt;
+  const e = 1 - Math.exp(-(o.stick ?? 2.6) * dt); this.eye.lerp(at, this.fresh ? 1 : e);
+  this.at.copy(this.eye); standClear(this, this.eye, this.yaw, el, dist + (o.pull ?? 0) * this.age, dt);
+});
+// two of them together, side on
+const pair = (a, b, o = {}) => mkShot({ fov: 38, ...o }, function (dt) {
+  const p = headOf(a), q = headOf(b), mid = p.clone().lerp(q, o.mix ?? 0.5), sep = p.distanceTo(q), el = o.el ?? 0.05, dist = (Math.max(o.dist ?? 3.4, sep * 1.25 + 1.4 + (bodyOf(b).r + bodyOf(a).r) * 0.8)) * (PORTRAIT() ? 1.5 : 1);
+  if (this.fresh) { const n = Math.atan2(q.x - p.x, q.z - p.z) + PI / 2; const c = [n + (o.az ?? 0.25), n + PI - (o.az ?? 0.25)].map(y => { const w = openYaw(y, el, dist, [p, q]); return [w, clearTo(p, stand(_p, mid, w, el, dist)) + clearTo(q, _p) - clutter(p, _p) * 0.7 - clutter(q, _p) * 0.7 - Math.abs(angDiff(y, w)) * 0.6 + Math.cos(angDiff(w, SUN_YAW)) * (o.sun ?? 0.35)]; }); this.yaw = c.sort((x, y) => y[1] - x[1])[0][0]; this.eye = mid.clone(); this.d = dist; }
+  this.eye.lerp(mid, 1 - Math.exp(-1.8 * dt)); this.d = damp(this.d, dist, 1, dt); this.yaw += (o.drift ?? 0.035) * dt;
+  this.at.copy(this.eye); this.at.y += o.up ?? 0; standClear(this, this.at, this.yaw, el, this.d - Math.min(0.9, this.age * (o.push ?? 0.06)), dt);
+});
+// close on a face
+const face = (c, o = {}) => mkShot({ fov: 30, solo: true, ...o }, function (dt) {
+  const at = headOf(c), cy = c === D ? D.yaw : c.yaw, dist = (c === D ? 2.6 : Math.max(1.3, bodyOf(c).r * (o.near ?? 4.4))) * (PORTRAIT() ? 1.35 : 1), el = o.el ?? 0.03;
+  if (this.fresh) { this.yaw = openYaw(cy + (o.az ?? 0.45), el, dist, [at]); this.eye = at.clone(); this.rel = angDiff(cy, this.yaw); }
+  const want = cy + this.rel; this.yaw = dampAng(this.yaw, want, 0.5, dt); this.rel += (o.drift ?? -0.04) * dt; this.eye.lerp(at, 1 - Math.exp(-(o.stick ?? 3) * dt));
+  this.at.copy(this.eye); this.at.y += o.up ?? 0; standClear(this, this.at, this.yaw, el, dist - Math.min(dist * 0.22, this.age * (o.push ?? 0.05)), dt);
+});
+// from just behind the diver, looking at someone or something. big: a tall thing beyond, so stay low and look up
+const past = (target, o = {}) => mkShot(o, function (dt) {
+  const T = typeof target === 'function' ? target() : headOf(target), d = headOf(D), dx = T.x - d.x, dz = T.z - d.z;
+  if (this.fresh) { this.yaw = openYaw(Math.atan2(-dx, -dz) + (o.az ?? 0.3), o.el ?? 0.02, (o.dist ?? 3.4) * wide(), [d]); this.eye = d.clone(); this.T = T.clone(); this.off = angDiff(Math.atan2(-dx, -dz), this.yaw); }
+  this.T.lerp(T, 1 - Math.exp(-2 * dt)); this.off += (o.drift ?? 0.012) * dt; this.yaw = dampAng(this.yaw, Math.atan2(this.eye.x - this.T.x, this.eye.z - this.T.z) + this.off, 0.8, dt); this.eye.lerp(d, 1 - Math.exp(-2.4 * dt));
+  standClear(this, this.eye, this.yaw, o.el ?? 0.02, ((o.dist ?? 3.4) + (o.pull ?? 0) * this.age) * wide(), dt);
+  _p.subVectors(this.eye, this.pos).normalize(); _q.subVectors(this.T, this.pos).normalize(); _p.lerp(_q, o.mix ?? 0.5).normalize(); this.at.copy(this.pos).addScaledVector(_p, 6);
+});
+// stands still (or creeps) while the diver goes by
+const tripod = (x, z, h, o = {}) => mkShot(o, function (dt) {
+  const at = o.at ? (typeof o.at === 'function' ? o.at() : o.at) : headOf(o.who || D); if (this.fresh) {
+    this.eye = at.clone(); const mx = midX(), y = groundH(mx + x, z) + h; _q.set(mx + x, y, z); const from = headOf(o.who || D);
+    if (!o.at && clearTo(from, _q) < 0.97 || solidAt(_q.x, y, _q.z)) { const L = Math.hypot(_q.x - from.x, z - from.z), w = openYaw(Math.atan2(_q.x - from.x, z - from.z), Math.atan2(y - from.y, L), L, [from]); x = from.x - mx + Math.sin(w) * L; z = from.z + Math.cos(w) * L; }
+  }
+  this.eye.lerp(at, 1 - Math.exp(-(o.stick ?? 1.8) * dt));
+  const mx = midX(); this.pos.set(mx + x + (o.vx ?? 0) * this.age, 0, z + (o.vz ?? 0) * this.age); this.pos.y = groundH(this.pos.x, this.pos.z) + h + (o.vy ?? 0) * this.age; this.at.copy(this.eye); this.at.y += o.up ?? 0;
+});
+// a spot by the path ahead, so the diver comes towards the camera and on past it
+function ahead(o = {}) {
+  const a = Math.atan2(D.vel.x, D.vel.z), h = D.speed > 0.5 ? a : D.yaw, d = o.d ?? 8, eye = headOf(D); let best = null, bs = -1e9;
+  for (const s of [2.2, -2.2, 3.4, -3.4, 1.4, -1.4]) for (const l of [d, d * 0.75, d * 1.2]) { const x = D.pos.x + Math.sin(h) * l + Math.cos(h) * s, z = D.pos.z + Math.cos(h) * l - Math.sin(h) * s; _p.set(x, groundH(x, z) + (o.h ?? 0.7), z); if (Math.hypot(x - midX(), z) > 36) continue; const v = clearTo(eye, _p, 0.7) * 3 - clutter(eye, _p) * 1.2 - (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 0.5) ? 2 : 0) - Math.abs(l - d) * 0.05; if (v > bs) { bs = v; best = [x - midX(), z]; } }
+  return tripod(best[0], best[1], o.h ?? 0.7, { fov: 40, ...o });
+}
+// glides along a line of points while looking along another
+const fly = (pts, looks, secs, o = {}) => { const P = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), L = new THREE.CatmullRomCurve3(looks.map(p => new V3(...p))); return mkShot(o, function () { const k = smooth(0, 1, clamp(this.age / secs, 0, 1)) * 0.7 + clamp(this.age / secs, 0, 1) * 0.3; P.getPoint(k, this.pos); L.getPoint(k, this.at); this.pos.x += midX(); this.at.x += midX(); if (o.with) { this.at.lerp(headOf(o.with), o.withK ?? 0.5); } this.pos.y = Math.max(this.pos.y, groundH(this.pos.x, this.pos.z) + 0.4); }); };
+// circles a spot
+const orbit = (at, o = {}) => mkShot(o, function (dt) { const a = typeof at === 'function' ? at() : at; if (this.fresh) this.yaw = o.yaw ?? openYaw(o.az ?? 0, o.el ?? 0.15, (o.dist ?? 7) * wide(), [a]); this.at.copy(a); standClear(this, a, this.yaw + this.age * (o.drift ?? 0.05), (o.el ?? 0.15) + (o.rise ?? 0) * this.age, ((o.dist ?? 7) + (o.pull ?? 0) * this.age) * wide(), dt); });
+
+const _pp = new V3(), _pa = new V3();
+function showCamera(dt, t) {
+  outfitTick(dt); poseTick(dt, t);
+  for (const id of ORDER) marks.s[id].visible = false; // no speech marks: this is for looking at
+  const s = cine.shot; if (!s) { camera.position.set(-3.5, 3, 5.5); camera.lookAt(-1.5, 5.6, -16); followCamera(); return; }
+  const run = q => { q.tick(dt, t); q.age += dt; q.fresh = false; };
+  let fov = s.fov, tx = s.tx, ty = s.ty; run(s); _pp.copy(s.pos); _pa.copy(s.at);
+  if (cine.k < 1) {
+    cine.k = Math.min(1, cine.k + dt / cine.dur); const f = cine.from, k = smooth(0, 1, cine.k); run(f);
+    _pa.lerpVectors(f.at, s.at, k); // swing round the thing being looked at rather than cutting through it
+    const a = f.pos.clone().sub(f.at), b = s.pos.clone().sub(s.at), la = a.length(), lb = b.length(), ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
+    if (f.at.distanceTo(s.at) < 5) { const y = ya + angDiff(ya, yb) * k, el = lerp(Math.asin(clamp(a.y / la, -1, 1)), Math.asin(clamp(b.y / lb, -1, 1)), k), L = lerp(la, lb, k); _pp.set(Math.sin(y) * Math.cos(el) * L, Math.sin(el) * L, Math.cos(y) * Math.cos(el) * L).add(_pa); }
+    else _pp.lerpVectors(f.pos, s.pos, k);
+    fov = lerp(f.fov, fov, k); tx = lerp(f.tx, tx, k); ty = lerp(f.ty, ty, k); if (cine.k >= 1) cine.from = null;
+  }
+  if (!s.o.free) { // something in between: come in closer, gently
+    const c = clearTo(_pa, _pp, 0.9); cine.clear = c < cine.clear ? damp(cine.clear, c, s.age < 0.1 ? 1e3 : 5, dt) : damp(cine.clear, c, 0.9, dt); if (cine.clear < 0.99) _pp.lerpVectors(_pa, _pp, Math.max(0.22, 1.25 / Math.max(1.25, _pp.distanceTo(_pa)), cine.clear));
+  }
+  const mx = midX(), r = Math.hypot(_pp.x - mx, _pp.z), lim = 40; if (r > lim) { _pp.x = mx + (_pp.x - mx) * lim / r; _pp.z *= lim / r; }
+  _pp.y = Math.max(_pp.y, groundH(_pp.x, _pp.z) + 0.3);
+  const sw = 0.022 * cine.sway * Math.min(1, _pp.distanceTo(_pa) / 4); _pp.x += Math.sin(t * 0.53) * sw + Math.sin(t * 0.31 + 2) * sw; _pp.y += Math.sin(t * 0.41 + 1) * sw; _pp.z += Math.cos(t * 0.47) * sw;
+  cine.pos.copy(_pp); cine.at.copy(_pa); camera.position.copy(_pp); camera.up.set(0, 1, 0); camera.lookAt(_pa);
+  fov = PORTRAIT() ? fov * 1.22 : fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); const sc = H * pixelRatio / (2 * Math.tan(fov * PI / 360)); for (const p of [glow, puffs, hearts, bubbles]) p.mat.uniforms.uScale.value = sc; snowM.uniforms.uScale.value = sc; }
+  const half = Math.tan(fov * PI / 360); if (PORTRAIT()) tx *= 0.35; if (tx) camera.rotateY(Math.atan(tx * 2 * half * camera.aspect)); if (ty) camera.rotateX(-Math.atan(ty * 2 * half));
+  if (G.shake > 0) { G.shake -= dt; camera.position.y += Math.sin(t * 40) * G.shake * 0.03; }
+  G.camTarget.copy(_pa); G.camYaw = Math.atan2(_pp.x - _pa.x, _pp.z - _pa.z); followCamera();
+  fill.position.copy(camera.position).lerp(headOf(D), 0.62); fill.position.y += 1; fill.intensity = 4.5 + nightNow * 2; // the carried light stays with the diver
+  lensTick(dt, s);
+}
+
+// ---- posing for a picture, borrowed from photo mode
+function poseTick(dt, t) {
+  if (!show.pose && show.poseK <= 0) return;
+  show.poseK = show.pose ? 1 : show.poseK - dt; const was = studio.kind, yaw = D.yaw; studio.pose = show.pose || 'stand'; studio.pitch = 0; studio.kind = 'photo'; studio.spin = 0;
+  poseDiver(dt, t); studio.kind = was; diver.root.visible = true; diver.lampGlow.material.opacity = nightNow * 0.45;
+  D.yaw = show.poseTo === undefined ? D.yaw : dampAng(yaw, show.poseTo, 5, dt); diver.root.rotation.y = D.yaw; if (show.poseK <= 0) studio.joint = null;
+}
+const pose = (id, to) => { show.pose = id; show.poseTo = to; if (!id) show.poseK = 0.7; };
+
+// ---- acting: things for an act to `yield*`
+function* sec(s) { let t = 0; while (t < s) t += yield; }
+function* until(fn, most = 8) { let t = 0; while (t < most && !fn()) t += yield; return t < most; }
+const near3 = (x, z) => Math.hypot(D.pos.x - x, D.pos.z - z);
+let meander = 0; const stickDir = new V3();
+// walks somewhere along open sand. r: how close is close enough; k: 1 a good stride, 0.5 a dawdle; keep: walk through without stopping
+function* walk(to, o = {}) {
+  const goal = () => typeof to === 'function' ? to() : to.pos ? to.pos : to, r = o.r ?? 0.7; let best = 1e9, stall = 0, age = 0, path = null, pt = 0, hops = 0;
+  if (!o.keep && !walk.warm) stickDir.set(Math.sin(D.yaw) * 0.3, 0, Math.cos(D.yaw) * 0.3); walk.warm = true;
+  for (;;) {
+    const g = goal(), d = near3(g.x, g.z); if (d < r || age > (o.most ?? 40) || o.until && o.until()) break;
+    tmpW.set(g.x - D.pos.x, 0, g.z - D.pos.z).normalize(); let open = true;
+    if (place.at === 'town') { const p = route(g.x - TOWN_X, g.z); tmpW.set(p.x - D.pos.x, 0, p.z - D.pos.z).normalize(); }
+    else if (!clearWay(g, Math.max(0, d - r))) { open = false; pt -= yieldDt; if (pt <= 0 || !path) { pt = 0.3; path = wayRound(g, Math.max(0.8, r)); } if (path) tmpW.set(path[0] - D.pos.x, 0, path[1] - D.pos.z).normalize(); } else path = null;
+    meander += yieldDt * 0.55; if (open && d > 4) { const m = Math.sin(meander) * 0.28; tmpW.set(tmpW.x + tmpW.z * m, 0, tmpW.z - tmpW.x * m).normalize(); } // nobody walks a ruled line
+    stickDir.lerp(tmpW, 1 - Math.exp(-(open ? 2.4 : 6) * yieldDt)); const k = (o.k ?? 0.8) * show.slow * (o.keep ? 1 : clamp(d / 2.2, 0.35, 1)), n = Math.hypot(stickDir.x, stickDir.z) || 1;
+    fwd.set(-Math.sin(G.camYaw), 0, -Math.cos(G.camYaw)); right.set(-fwd.z, 0, fwd.x); input.ai.set((stickDir.x * right.x + stickDir.z * right.z) / n * k, (stickDir.x * fwd.x + stickDir.z * fwd.z) / n * k);
+    if (d < best - 0.25) { best = d; stall = 0; } else stall += yieldDt; if (stall > 2.6) { hop(); stall = 0; best = d + 0.5; if (++hops > 3) break; }
+    if (o.hop && D.ground && Math.random() < yieldDt * o.hop) hop();
+    age += yield;
+  }
+  if (!o.keep) { input.ai.set(0, 0); walk.warm = false; }
+  return near3(goal().x, goal().z) < r + 1;
+}
+function* path(list, o = {}) { for (let i = 0; i < list.length; i++) { const p = Array.isArray(list[i]) ? new V3(midX() + list[i][0], 0, list[i][1]) : list[i], end = i === list.length - 1; yield* walk(p, { r: end ? 0.8 : 1.7, ...o, keep: !end || o.keep }); } }
+let yieldDt = 1 / 60;
+function* turnTo(x, z, s = 0.8) { let t = 0; const g = typeof x === 'function' ? x : null; while (t < s) { const p = g ? g() : { x, z }; D.yaw = dampAng(D.yaw, Math.atan2(p.x - D.pos.x, p.z - D.pos.z), 4, yieldDt); t += yield; } }
+const lookAt = (c, s) => turnTo(() => c.pos || c, 0, s);
+// walks up to someone and says hello, the way a player would: near enough, turn, press the button
+function* greet(c, o = {}) {
+  yield* walk(c, { r: o.r ?? clamp(c.h.helloR * 0.62, 1.3, 2.1), k: o.k ?? 0.62, most: o.most ?? 16 });
+  yield* lookAt(c, 0.6); if (o.wait) yield* sec(o.wait);
+  const a = nearestAction(); if (a && a.type === 'hello' && a.c === c) doAction(a); else if (c.pos.distanceTo(headOf(D)) < c.h.helloR + 1.5) hello(c);
+}
+function* fadeOut(s = 0.6) { show.fadeTo = 1; show.fadeRate = 1 / s; yield* until(() => show.fade > 0.995, 3); }
+function fadeIn(s = 0.7) { show.fadeTo = 0; show.fadeRate = 1 / s; }
+function* cutTo(fn, s = 0.45) { yield* fadeOut(s); input.ai.set(0, 0); walk.warm = false; fn(); yield* sec(0.12); fadeIn(s * 1.2); }
+function putDiver(x, z, yaw) { D.pos.set(midX() + x, 0, z); D.pos.y = groundH(D.pos.x, z); D.vel.set(0, 0, 0); D.vy = 0; D.yaw = yaw ?? D.yaw; D.mode = 'walk'; D.ground = true; D.still = 0; stickDir.set(0, 0, 0); pose(null); show.poseK = 0; input.ai.set(0, 0); for (const id of ORDER) { const c = creatures[id]; if (c.present) { c.puffed = 0; c.camo = 0; } } }
+function putCreature(id, x, z, y) { const c = creatures[id]; c.pos.set(midX() + x, 0, z); c.pos.y = groundH(c.pos.x, z) + (y ?? c.h.y ?? 0.05); c.target.copy(c.pos); c.vel.set(0, 0, 0); return c; }
+const caption = (text, s = 3.4) => { $('wkSay').textContent = text; show.say = s; };
+const also = g => { show.side.push(g); };
+const hours = function* (to, s) { const a = watch.hour; let t = 0; while (t < s) { t += yield; watch.hour = lerp(a, to, Math.min(1, t / s)); } };
+
+// ---- a reef for each chapter to happen on. It is the demo state, never the player's own
+function demoReef(o = {}) {
+  S = fresh(); S.bottle = o.bottle ? '' : todayKey(); S.wish = { day: todayKey(), ids: [], done: ORDER.slice() };
+  for (const id of o.patches || []) S.restored[id] = true;
+  const pals = o.friends || ORDER; for (const id of pals) { S.friends[id] = true; S.bond[id] = { p: 1, day: todayKey(), lv: 1, n: 0, h: 0 }; }
+  for (const id of NEWCOMERS) if (!o.fresh && (o.patches || []).length >= HOMES[id].need) { S.came[id] = true; if (!o.friends || !(o.unmet || []).includes(id)) S.friends[id] = true; }
+  for (const id of o.unmet || []) delete S.friends[id];
+  if (o.town) S.town = { lamps: Object.fromEntries((o.lamps || []).map(id => [id, true])), met: o.met ?? true, seen: true, told: true };
+  else S.town = { lamps: {}, met: false, seen: !!o.seen, told: true };
+  Object.assign(look, LOOK0, o.look); wear(); demoI = 99; watch.hour = o.hour ?? 10; pose(null); show.poseK = 0; show.slow = o.slow ?? 0.74; cine.sway = o.sway ?? 1;
+  applyState(); tideObjs.forEach(q => { q.skip = false; }); if (o.decor) { for (const [k, x, z, a] of o.decor) { const [u, v] = atHome(x, z); kit().deco.push([k, u, v, home.g.rotation.y + (a || 0)]); } } if (o.bell) Object.assign(kit().bell, o.bell); standAll(); dressBell();
+  for (const id of ORDER) { const c = creatures[id]; c.timer = Math.random() * 2; c.happy = 0; c.puffed = 0; c.vel.set(0, 0, 0); }
+  if (o.town) swapPlace('town'); placeDiverAtHome(); input.ai.set(0, 0); walk.warm = false;
+}
+
+// ---- running it
+function showTick(dt) {
+  yieldDt = dt; show.t = (show.t || 0) + dt; input.ai.set(0, 0); if (!WK.tv && padPressed()) { stopWatch(); return; }
+  for (let i = show.side.length - 1; i >= 0; i--) if (show.side[i].next(dt).done) show.side.splice(i, 1);
+  if (show.main) { try { if (show.main.next(dt).done) show.main = null; } catch (e) { console.error(e); show.main = null; WK.failed && WK.failed(e.message); } }
+  cardsTick(dt);
+  const f = $('wkFade'), sy = $('wkSay'); if (!f) return;
+  if (show.fade !== show.fadeTo) { show.fade = show.fade < show.fadeTo ? Math.min(show.fadeTo, show.fade + dt * show.fadeRate) : Math.max(show.fadeTo, show.fade - dt * show.fadeRate); f.style.opacity = smooth(0, 1, show.fade); }
+  show.say -= dt; const o = clamp(show.say / 0.9, 0, 1) * (sy.textContent ? 0.95 : 0); show.sayO = damp(show.sayO || 0, o, 3, dt); sy.style.opacity = show.sayO.toFixed(3);
+}
+function padPressed() { try { for (const p of navigator.getGamepads?.() || []) if (p && (p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > 0.5))) return true; } catch (e) {} return false; }
+function* runShow(P, only) {
+  const list = P.chapters.map((c, i) => [c, i]).filter(([, i]) => only === null || i === only);
+  for (const [n, [ch, i]] of list.entries()) {
+    show.side.length = 0; cine.sway = 1; show.chapter = i; show.solo = list.length === 1; const it = ch.play();
+    if (n) yield* fadeOut(0.9);
+    clearCards(false); caption('', 0); it.next(0); // the act sets its scene up to its first yield, in the dark
+    solidMap(); const t0 = show.t; yield* sec(n ? 0.2 : 0.35);
+    if (!n) { const [c0] = [list.reduce((a, [c]) => a + (c.seconds || 0), 0)]; WK.ready && WK.ready(show.style, Math.round(c0)); const f = $('wkFade'); if (f) f.classList.add('on'); }
+    WK.part && WK.part(ch.title); if (ch.words) caption(ch.words, 4.5); fadeIn(1.1);
+    yield* it; show.log.push([ch.title, +(show.t - t0).toFixed(1)]); if (globalThis.__showlog) console.log('CHAPTER ' + ch.title + ' ' + (show.t - t0).toFixed(1));
+  }
+  WK.ended && WK.ended(); show.held = true; for (;;) yield; // hold the last picture, still breathing
+}
+function startShow(id, only = null) {
+  const P = PROGRAMMES[id]; show.on = true; watch.on = true; show.style = id; show.keep = { ...look }; show.fade = show.fadeTo = 1; show.side.length = 0; show.log.length = 0; show.held = false; cine.shot = null; buildLens();
+  G.mode = 'play'; $('title').classList.add('gone'); document.body.classList.add('watching', 'show'); closeAll();
+  const f = $('wkFade'), s = $('wkSay'); if (f) { f.style.transition = 'none'; f.style.opacity = 1; } if (s) s.style.transition = 'none';
+  show.main = runShow(P, only !== null && P.chapters[only] ? only : null);
+}
+function endShow() { // the viewer has taken over
+  show.on = false; show.main = null; if (lens) lens.enabled = false; fill.intensity = 9; show.side.length = 0; Object.assign(look, show.keep); wear(); clearCards(true); cine.shot = null; show.pose = null; show.poseK = 0; studio.joint = null; watch.wait = 0; WK.on = false; WK.leave && WK.leave();
+  document.body.classList.remove('show'); $('hud').classList.add('on'); camera.fov = PHONE ? 58 : 52; resize(); setTimeout(() => { makePortraits(); renderJournal(); }, 60);
+}
+function openingShow() { // called once the reef is built, if the address asks for it
+  if (!WK.on) return false;
+  const ids = Object.keys(PROGRAMMES); let id = PROGRAMMES[WK.style] ? WK.style : null;
+  if (!id) id = ids[Math.floor(Date.now() / 1000 + Math.random() * ids.length) % ids.length];
+  WK.onpause = p => { show.paused = p; }; startShow(id, WK.chapter); return true;
+}
+if (WK.on) { // while it is on, a key, tap or wheel either leaves or, inside the channel, does nothing
+  const block = e => { if (!show.on) return; e.stopImmediatePropagation(); e.preventDefault && e.cancelable && e.preventDefault(); if (!WK.tv && e.type !== 'pointermove') stopWatch(); };
+  for (const k of ['keydown', 'pointerdown', 'wheel']) addEventListener(k, block, { capture: true, passive: false });
+}
+
+// ---------------------------------------------------------------- watch me play: what is on
+// Each chapter sets up its own reef, then plays. `seconds` are measured lengths (watch.json at the root says the same).
+const ALL6 = ['sunny', 'shelf', 'garden', 'arch', 'deep', 'lantern'], LAMP_IDS = LAMPS.map(l => l.id);
+function* during(g, cues) { let t = 0, i = 0, dt = 0; for (;;) { const r = g.next(dt); if (r.done) return r.value; while (i < cues.length && t >= cues[i][0]) cues[i++][1](); dt = yield; t += dt; } }
+const cr = id => creatures[id], pt = (x, y, z) => new V3(midX() + x, y + groundH(midX() + x, z), z);
+const patchAt = id => PATCHES.find(p => p.id === id);
+// the old whale goes round once every three minutes: this puts it where a chapter wants it, while the screen is dark
+function whaleAt(a, G0 = 0) { const now = (G.t + G0) * 0.035 - 1.9; G.t += ((((a - now) % TAU) + TAU) % TAU) / 0.035; frame.h = -1; }
+const whale = () => { const a = G.t * 0.035 - 1.9; return new V3(Math.cos(a) * 25, 13, Math.sin(a) * 25); };
+const settleIn = () => { giants.tick(12, G.t); for (const p of [glow, puffs, hearts, bubbles]) p.update(9, G.t); timers.length = 0; };
+const YARD = [['lantern', 1.5, 6.6], ['lantern', -1.9, 6.4], ['step', -0.2, 9.4, 0.3], ['step', 0.1, 10.4], ['step', -0.3, 11.4, 0.5], ['bench', 3.6, 6.2, -0.5], ['arch', 0.75, 8.2], ['flowers', -1.1, 6.4], ['flowers', 2.5, 7.4], ['string', 4.4, 3.4, -0.9], ['fountain', -3.4, 11], ['castle', 4.6, 9.2]];
+const BELLE = { wreath: true, trim: true, boxes: true, lights: true, star: true };
+
+// ================================================================ the long roam, first light to last
+function* firstLight() {
+  demoReef({ patches: ['sunny', 'shelf'], hour: 6.5 }); settleIn(); diver.root.visible = false; D.mode = 'away';
+  shot(fly([[-13, 12, 12], [-9, 7, 7], [-5, 2.8, 1.5]], [[4, 15, -30], [0, 9, -22], [-1, 2, -7]], 11, { fov: 50 })); yield;
+  also(hours(8.6, 100));
+  yield* sec(3.4); diver.root.visible = true; D.mode = 'intro'; D.introT = 0; for (let i = 0; i < 14; i++) bubbles.emit(D.pos.x + Math.random() - 0.5, D.pos.y + 9 + Math.random(), D.pos.z + Math.random() - 0.5, 0, 0.8, 0, WHITE, 0.2, 4, 1);
+  yield* until(() => D.mode === 'walk'); yield* sec(1.2);
+  shot(past(() => new V3(4, 10, -34), { dist: 4.2, az: 0.35, el: 0.0, mix: 0.45, fov: 48, tx: -0.12 }), 3.4); yield* lookAt({ pos: new V3(-14, 0, -20) }, 1.6); yield* sec(0.9); yield* lookAt({ pos: new V3(10, 0, -26) }, 1.8); yield* sec(2.2);
+  shot(follow({ dist: 4.6, az: 0.7, el: 0.08, tx: -0.14, sun: 0.2, fov: 42 }), 3);
+  yield* during(path([[-3.5, -2.5], [-4.6, 0.2]], { k: 0.6 }), [[4, () => shot(ahead({ d: 5.5, h: 0.5, tx: 0.1 }))]]);
+  shot(pair(D, cr('noodle'), { dist: 4.2, fov: 34, up: -0.1 })); yield* lookAt(cr('noodle'), 1.2); hop(); yield* sec(1.6); hop(); yield* sec(1.4); hello(cr('noodle')); yield* sec(2.2);
+  shot(face(cr('noodle'), { dist: 2.5, az: -0.5, hk: 0.8, fov: 32 })); yield* sec(4);
+  shot(tripod(-1, 9.6, 0.5, { fov: 38, tx: 0.1 })); yield* path([[-3.6, 5.4], [-1.2, 6.8], [1.6, 7.2]], { k: 0.75 });
+  shot(follow({ dist: 5.2, az: 0.9, el: 0.1, tx: 0.14, fov: 42 }), 3); yield* path([[0.8, 10.5], [2, 14]], { k: 0.8 });
+  shot(pair(D, cr('shelby'), { dist: 3.4, fov: 34 })); yield* greet(cr('shelby')); yield* sec(1.8);
+  shot(face(cr('shelby'), { dist: 1.7, az: 0.5, hk: 0.6, el: 0.12, fov: 30 })); yield* sec(4.2);
+  shot(follow({ dist: 6.5, az: -0.6, el: 0.22, tx: -0.1, fov: 44, sun: 0.3 })); yield* during(path([[6.5, 16], [10.5, 13], [11.5, 8.4]], { k: 0.95, hop: 0.12 }), [[7, () => shot(ahead({ d: 7, h: 0.6 }))]]);
+  shot(tripod(15.4, 6.2, 0.8, { fov: 40, vx: -0.05, tx: -0.1 })); yield* path([[11.6, 6.4], [11.2, 4.6]], { k: 0.45 });
+  shot(pair(D, cr('puff'), { dist: 3.4, fov: 34 })); yield* greet(cr('puff'), { k: 0.4, wait: 0.8 }); yield* sec(1.4);
+  shot(face(cr('puff'), { dist: 1.9, az: 0.35, hk: 0.5, el: 0.0, fov: 30 })); yield* sec(5);
+  shot(past(() => new V3(20, 7, -30), { dist: 5, el: 0.0, mix: 0.4, fov: 46, tx: 0.14, pull: 0.12 })); yield* lookAt({ pos: new V3(17, 0, -16) }, 1.5); yield* sec(6);
+}
+function* turtleShelf() {
+  demoReef({ patches: ['sunny', 'shelf', 'garden'], hour: 8.8, look: { suit: 'kelp' } }); settleIn(); putDiver(9.5, -0.5, 2.6); putCreature('moss', 17, -9);
+  shot(follow({ dist: 8.5, az: 0.35, el: 0.3, rise: -0.022, fov: 46, tx: -0.14, sun: 0.35 })); yield; also(hours(10.6, 90));
+  yield* during(path([[11.5, -3.6], [12.4, -6]], { k: 0.75 }), []);
+  shot(tripod(18.6, -5.4, 0.45, { fov: 44, tx: 0.12, up: 0.7 })); yield* path([[13.4, -7.6], [14.4, -9]], { k: 0.6 });
+  shot(past(cr('moss'), { dist: 3.4, az: 0.5, el: -0.04, mix: 0.5, fov: 42 })); yield* lookAt(cr('moss'), 2.2); yield* sec(3.5);
+  shot(pair(D, cr('moss'), { dist: 4.2, fov: 36 })); yield* greet(cr('moss')); yield* sec(1.5);
+  shot(face(cr('moss'), { dist: 2.6, az: 0.55, hk: 0.6, fov: 30 })); yield* sec(5.5);
+  // a stroll with a turtle overhead
+  shot(follow({ dist: 5.6, az: 0.6, el: -0.02, up: 0.5, tx: -0.12, fov: 48, sun: 0.4 }));
+  yield* during(path([[17.2, -11.8], [19.4, -14.6], [19.2, -18]], { k: 0.7 }), [[7, () => shot(ahead({ d: 6.5, h: 0.4, up: 0.5, fov: 44 }))]]);
+  // the kelp grove
+  shot(follow({ dist: 4.4, az: -0.8, el: 0.02, up: 0.35, tx: 0.13, fov: 46, sun: 0.3 }), 0); yield* during(path([[20.4, -20.8], [22.6, -22.2], [23.4, -19.4]], { k: 0.55 }), [[6, () => shot(orbit(() => headOf(D), { dist: 3.6, el: -0.05, drift: 0.09, fov: 50, ty: -0.12 }), 3)]]);
+  shot(past(() => new V3(16, 9, -14), { dist: 3.6, el: -0.02, mix: 0.5, fov: 46 })); yield* lookAt({ pos: new V3(17, 0, -14) }, 1.5); yield* sec(5.5);
+  shot(fly([[25, 3, -12], [24, 5.5, -9], [20, 8.5, -4]], [[22, 2, -20], [17, 3, -15], [12, 2, -16]], 13, { fov: 48, with: D, withK: 0.35 })); yield* path([[21, -15], [17.6, -14.2], [13, -14.4], [9, -15.5]], { k: 0.95 });
+}
+function* underArch() {
+  demoReef({ patches: ['sunny', 'shelf', 'garden', 'arch'], hour: 11.4, unmet: ['inky'], look: { helmet: 'coral' } }); settleIn(); putDiver(2.2, -7.5, PI); putCreature('inky', 4.2, -17.6); cr('inky').camo = 1;
+  shot(fly([[-2.5, 1.0, -4.5], [-1.5, 1.2, -8], [0.2, 1.6, -11.5]], [[3, 4, -21], [3, 4.6, -21], [3, 4, -21]], 9, { fov: 50, with: D, withK: 0.25 })); yield; also(hours(13, 90));
+  yield* path([[2.6, -10.5], [2.4, -13]], { k: 0.6 });
+  shot(pair(D, cr('inky'), { dist: 3.8, fov: 34 })); yield* lookAt(cr('inky'), 1); yield* walk(cr('inky'), { r: 2.6, k: 0.4 }); yield* sec(2.6); yield* greet(cr('inky'), { k: 0.35 }); yield* sec(1.8);
+  shot(face(cr('inky'), { dist: 1.9, az: 0.4, hk: 0.62, fov: 30 })); yield* sec(5.5);
+  shot(tripod(3.2, -26.2, 0.6, { fov: 48, up: 1.3 })); yield* path([[3.0, -19.4], [2.9, -21.6]], { k: 0.45 }); yield* sec(0.5);
+  shot(orbit(() => pt(3, 1.9, -21.5), { az: 0.3, dist: 8, el: 0.02, drift: 0.07, fov: 50 }), 4); yield* lookAt({ pos: new V3(3, 0, -30) }, 1.4); yield* sec(6);
+  shot(follow({ dist: 5, az: 0.5, el: 0.05, tx: -0.14, fov: 44 })); yield* during(path([[0.5, -24.2], [-3.6, -23.4], [-7.6, -20.6]], { k: 0.8, hop: 0.1 }), [[6.5, () => shot(ahead({ d: 7, h: 0.5, up: 0.4 }))]]);
+  shot(past(() => new V3(-11, 9, -21), { dist: 4.2, el: -0.02, az: 0.2, mix: 0.55, fov: 48 })); yield* lookAt({ pos: new V3(-11, 0, -24) }, 1.4); yield* sec(7);
+}
+function* blueDeep() {
+  demoReef({ patches: ['sunny', 'shelf', 'garden', 'arch', 'deep'], hour: 12.6, look: { helmet: 'lagoon', suit: 'lagoon' } }); whaleAt(-2.75); settleIn(); putDiver(-5.5, -15, -1.9);
+  shot(follow({ dist: 7.4, az: 0.5, el: 0.16, tx: -0.13, fov: 46, sun: 0.2 })); yield; also(hours(14.4, 95));
+  yield* during(path([[-8, -13.6], [-10.6, -11.2]], { k: 0.6 }), []);
+  shot(orbit(() => headOf(D).setY(D.pos.y + 1.9), { dist: 6.4, el: -0.05, drift: 0.06, fov: 50 }), 0); D.still = 2; yield* sec(3); D.still = 3;
+  shot(pair(D, cr('sola'), { dist: 4.6, fov: 44, up: 0.4 }), 3.5); yield* lookAt(cr('sola'), 4.5); hello(cr('sola')); yield* lookAt(cr('sola'), 3);
+  shot(face(cr('sola'), { dist: 3.9, az: 0.5, hk: 0.5, el: -0.12, fov: 38, drift: 0.05 })); yield* lookAt(cr('sola'), 5.5);
+  shot(past(whale, { dist: 4, el: -0.05, mix: 0.62, az: 0.25, fov: 50 })); yield* lookAt({ get pos() { return whale(); } }, 9);
+  shot(tripod(-15, -19, 0.5, { fov: 46, at: () => whale().lerp(headOf(D), 0.35) })); yield* path([[-13.6, -8], [-17, -8.6]], { k: 0.6 });
+  shot(follow({ dist: 5.2, az: -0.55, el: 0.06, tx: 0.12, fov: 42 })); yield* during(path([[-20, -10.4], [-21.4, -11.4]], { k: 0.7 }), []);
+  shot(pair(D, cr('marigold'), { dist: 4.6, fov: 38 })); yield* greet(cr('marigold')); yield* sec(2.4);
+  shot(face(cr('marigold'), { dist: 3.2, az: 0.5, hk: 0.55, fov: 32 })); yield* sec(6);
+  shot(fly([[-17, 1.4, -7], [-15, 4, -3], [-12, 8, 3]], [[-22, 1, -12], [-21, 3, -14], [-18, 4, -20]], 11, { fov: 50 })); yield* sec(11);
+}
+function* pebbleGarden() {
+  demoReef({ patches: ALL6.slice(0, 5), hour: 14.6, look: { suit: 'rose', top: 'flower' } }); settleIn(); putDiver(-22.5, -4.5, 0.6); putCreature('tumble', -19, 9); putCreature('frill', -16, 3.6);
+  shot(follow({ dist: 4.6, az: 0.75, el: 0.0, up: 0.45, tx: -0.13, fov: 48 })); yield; also(hours(16.4, 90));
+  yield* during(path([[-23.6, -1.6], [-22, 1.6]], { k: 0.55 }), [[5, () => shot(ahead({ d: 5.5, h: 0.45, up: 0.3 }))]]);
+  shot(fly([[-21.5, 0.7, 6.5], [-19, 0.9, 7.6], [-15.5, 1.4, 8.2]], [[-17, 1, 2], [-17, 1, 2], [-17.4, 1, 3]], 10, { fov: 42, with: D, withK: 0.4 })); yield* path([[-20, 2.6], [-18.2, 4.4]], { k: 0.5 });
+  shot(pair(D, cr('frill'), { dist: 3, fov: 30, up: -0.25 })); yield* greet(cr('frill'), { k: 0.4 }); yield* sec(1.4);
+  shot(face(cr('frill'), { dist: 1.5, az: 0.6, hk: 0.5, el: 0.1, fov: 28, drift: 0.05 })); yield* sec(5.5);
+  shot(tripod(-14.5, 10.6, 0.5, { fov: 42, tx: 0.08 })); yield* path([[-17.6, 6.4], [-17.2, 7.6]], { k: 0.6 });
+  shot(pair(D, cr('tumble'), { dist: 4.4, fov: 36 })); yield* greet(cr('tumble')); yield* sec(5);
+  shot(face(cr('tumble'), { dist: 2.2, az: 0.3, hk: 0.6, fov: 32, stick: 2 })); yield* sec(5);
+  shot(follow({ dist: 5.6, az: 0.6, el: 0.1, tx: -0.14, fov: 42, sun: 0.3 })); yield* during(path([[-13, 9.6], [-8, 8.4], [-3.4, 6.6]], { k: 0.95, hop: 0.2 }), [[7, () => shot(tripod(-1.5, 3.6, 0.45, { fov: 40, tx: 0.1 }))]]);
+}
+function* goldenHour() {
+  demoReef({ patches: ALL6, hour: 16.8, look: { helmet: 'brass', suit: 'cream', top: 'bow' }, decor: YARD }); settleIn(); putDiver(15.5, 11, 1.4); putCreature('nell', 21, 10.6); putCreature('bobbin', 23, 2);
+  shot(follow({ dist: 5.8, az: 0.6, el: 0.04, up: 0.4, tx: -0.13, fov: 44, sun: 0.4 })); yield; also(hours(18.5, 90));
+  yield* path([[17.6, 10.6], [19.4, 10.2]], { k: 0.55 });
+  shot(pair(D, cr('nell'), { dist: 3.8, fov: 34 })); yield* lookAt(cr('nell'), 1); yield* greet(cr('nell')); yield* sec(4.5);
+  shot(face(cr('nell'), { dist: 2.2, az: 0.4, hk: 0.55, fov: 30 })); yield* sec(5);
+  shot(follow({ dist: 7.6, az: -0.4, el: 0.14, tx: 0.13, fov: 42, sun: 0.4 })); yield* during(path([[22.4, 7], [23.6, 3.4], [22.8, -0.6]], { k: 0.8 }), [[7, () => shot(ahead({ d: 7, h: 0.5 }))]]);
+  shot(follow({ dist: 4.6, az: 0.25, el: 0.1, fov: 40, tx: -0.1 })); yield* path([[20, -2.4], [21.6, -5]], { k: 0.5 }); yield* sec(1.6); // somebody is creeping up behind
+  shot(pair(D, cr('bobbin'), { dist: 4, fov: 36 })); yield* lookAt(cr('bobbin'), 0.7); yield* sec(2.6); hello(cr('bobbin')); yield* sec(2.6);
+  shot(face(cr('bobbin'), { dist: 2.4, az: 0.45, hk: 0.6, fov: 32 })); yield* sec(5);
+  shot(past(() => new V3(20, 6, -30), { dist: 5, el: -0.02, mix: 0.45, fov: 50, tx: 0.13, pull: 0.1 })); yield* lookAt({ pos: new V3(16, 0, -26) }, 1.6); yield* sec(8);
+}
+function* oldGate() {
+  demoReef({ patches: ALL6, hour: 18.2, look: { suit: 'cream', helmet: 'brass', top: 'bow' } }); settleIn(); putDiver(21.5, 4.4, 1.5);
+  shot(past(() => new V3(29.6, 3.6, 5.2), { dist: 5.6, el: 0.03, mix: 0.45, fov: 44, az: 0.35 })); yield; also(hours(18.7, 26));
+  yield* path([[24.6, 4.8], [27.2, 4.9]], { k: 0.6 }); shot(tripod(24.8, 8, 0.7, { fov: 46, up: 1, at: () => pt(28.7, 2, 5) })); yield* sec(2.6);
+  yield* fadeOut(1.6); demoReef({ patches: ALL6, town: true, met: false, lamps: [], hour: 17.9, look: { suit: 'cream', helmet: 'brass', top: 'bow' } }); putDiver(0.2, 24.6, PI); D.mode = 'intro'; D.introT = 0; clearCards(false);
+  shot(fly([[-7, 13, 31], [-4, 7.5, 30], [-2.6, 2.4, 28.6]], [[2, 7, 0], [1, 5, 6], [0.4, 2.4, 14]], 9, { fov: 50, free: true })); solidMap(); yield* sec(0.3); fadeIn(1.4); also(hours(19, 110));
+  yield* sec(7); shot(follow({ dist: 5, az: 0.5, el: 0.05, tx: -0.12, fov: 44, up: 0.3 }), 3); yield* path([[0.4, 21.4]], { k: 0.6 });
+  shot(pair(D, wick, { dist: 3.4, fov: 36 })); yield* walk(() => wick.pos, { r: 1.7, k: 0.5 }); yield* lookAt(wick, 0.7); chatWick(); yield* sec(3);
+  shot(face(wick, { dist: 2, az: 0.4, fov: 32, hk: 0.5 })); yield* sec(4.5);
+  for (const [i, id] of ['street', 'square'].entries()) yield* lightUp(id, i);
+  shot(follow({ dist: 6.2, az: -0.5, el: 0.12, tx: 0.12, fov: 46, up: 0.4 })); yield* path([[2.4, 6], [3.6, 0.4]], { k: 0.6 });
+  shot(orbit(() => pt(0, 2.6, 0), { dist: 11, el: 0.12, drift: 0.05, fov: 46, az: -0.4 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 0) }, 2); yield* sec(7);
+}
+// walks to a dark lamp and lights it, then watches the colour run up the street
+function* lightUp(id, i) {
+  const l = LAMPS.find(q => q.id === id), L = () => new V3(TOWN_X + l.x, l.head.y, l.z);
+  shot(i % 2 ? follow({ dist: 5.4, az: 0.55, el: 0.06, up: 0.35, tx: -0.12, fov: 44 }) : ahead({ d: 8, h: 0.55, up: 0.4, fov: 44 })); yield* walk(new V3(TOWN_X + l.x, 0, l.z), { r: 1.6, k: 0.7, most: 24 });
+  shot(pair(D, { pos: new V3(TOWN_X + l.x, l.head.y - 0.4, l.z), model: { headY: 0 } }, { dist: 4.6, fov: 42, mix: 0.55 })); yield* lookAt({ pos: L() }, 0.6); if (!townS().lamps[id]) lightLamp(l); yield* until(() => townS().lamps[id], 4); yield* sec(1.8);
+  shot(orbit(() => L().setY(groundH(TOWN_X + l.x, l.z) + 2.4), { dist: 7, el: 0.12, rise: 0.012, pull: 0.45, drift: 0.05, fov: 48 }), 3.5); yield* sec(5.2);
+}
+function* tidewickWakes() {
+  demoReef({ patches: ALL6, town: true, lamps: ['street', 'square', 'market'], hour: 18.8, look: { suit: 'cream', helmet: 'brass', top: 'bow' } }); settleIn(); putDiver(6, 0.6, 1.4);
+  shot(follow({ dist: 7.5, az: 0.5, el: 0.22, rise: -0.015, tx: -0.12, fov: 46 })); yield; also(hours(21.2, 80));
+  yield* path([[10.5, 1.4]], { k: 0.6 }); yield* lightUp('jetty', 0); yield* cutTo(() => { putDiver(-6, -6, -2.4); shot(follow({ dist: 5.4, az: -0.5, el: 0.05, up: 0.3, tx: 0.12, fov: 44 })); }); yield* lightUp('row', 1);
+  yield* cutTo(() => { putDiver(0.4, -8.5, PI); shot(tripod(-3.4, -14.8, 0.7, { fov: 44, up: 0.4 })); }); yield* path([[0.6, -12]], { k: 0.55 }); yield* lightUp('hill', 1);
+  // every lamp is lit: the bell rings itself, then the diver goes to give it one more
+  shot(fly([[7, 9, 24], [5, 12, 14], [2, 14, 4]], [[0, 3, 0], [0, 4, -10], [0, 5, -20]], 11, { fov: 50, free: true })); yield* during(path([[0.4, -17.6], [0.2, -18.4]], { k: 0.5 }), []); yield* sec(4);
+  shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 5, el: -0.12, drift: 0.07, fov: 46, az: 0.2 })); yield* sec(1); ringBell(1); D.wave = 1.6; yield* sec(6);
+  shot(past(() => new V3(TOWN_X, 2.4, 12), { dist: 3.4, el: 0.1, mix: 0.4, fov: 50, tx: 0.13 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 10) }, 1.6); yield* sec(9);
+}
+function* lanternHollow() {
+  demoReef({ patches: ALL6, hour: 20.4, look: { suit: 'navy', helmet: 'brass', top: 'star' }, decor: YARD, bell: BELLE }); settleIn(); putDiver(0.5, 19.6, -1.6); putCreature('ember', 1.5, 18.5); putCreature('lumen', -7, 15);
+  shot(follow({ dist: 4.2, az: 0.6, el: 0.04, tx: -0.12, fov: 42 })); yield; also(hours(22, 80));
+  yield* lookAt(cr('ember'), 1); hello(cr('ember')); yield* sec(1.6); shot(face(cr('ember'), { dist: 1.8, az: 0.4, hk: 0.55, fov: 32 })); yield* sec(4.5);
+  shot(follow({ dist: 5.4, az: -0.55, el: 0.02, up: 0.4, tx: 0.12, fov: 46 })); yield* during(path([[-2, 20.4], [-5.4, 19.4]], { k: 0.5 }), [[5, () => shot(ahead({ d: 5.5, h: 0.4, up: 0.4 }))]]);
+  shot(tripod(-10.6, 20.4, 0.5, { fov: 44, up: 0.5 })); yield* walk(new V3(-7, 0, 18), { r: 0.9, k: 0.45 });
+  shot(past(cr('lumen'), { dist: 3, el: -0.05, mix: 0.5, fov: 42 }), 3); yield* lookAt(cr('lumen'), 3); hello(cr('lumen')); yield* sec(2);
+  shot(face(cr('lumen'), { dist: 3, az: 0.4, hk: 0.4, el: -0.08, fov: 36, drift: 0.06 })); yield* sec(7);
+  shot(orbit(() => pt(-7, 1.8, 16), { dist: 8.5, el: 0.05, drift: 0.06, fov: 46 })); yield* path([[-9.4, 15.4], [-9, 12.8]], { k: 0.4 }); yield* sec(4);
+  shot(follow({ dist: 4.8, az: 0.5, el: 0.0, up: 0.6, tx: -0.12, fov: 50 })); yield* path([[-10.5, 9.6], [-9.4, 5.8]], { k: 0.55 });
+}
+function* greatJellies() {
+  demoReef({ patches: ALL6, hour: 22.2, slow: 0.65, look: { suit: 'navy', helmet: 'pearl', top: 'star' } }); settleIn(); putDiver(-6, -3, PI + 0.3); putCreature('ember', -5, -2);
+  const J = i => () => new V3(JELLIES[i].x + Math.sin(G.t * 0.05 + JELLIES[i].x + JELLIES[i].z) * 4, JELLIES[i].y - 3, JELLIES[i].z + Math.cos(G.t * 0.04 + JELLIES[i].x + JELLIES[i].z) * 4);
+  shot(past(J(0), { dist: 4.6, el: -0.05, mix: 0.6, fov: 54, az: 0.25 })); yield; also(hours(23.4, 80)); yield* path([[-6.6, -7], [-7.4, -11]], { k: 0.5 });
+  shot(follow({ dist: 4.4, az: 0.7, el: 0.04, tx: -0.13, fov: 42 })); yield* path([[-5.6, -14.6], [-3, -18]], { k: 0.6 });
+  shot(tripod(-1.4, -14.6, 0.35, { fov: 56, at: () => J(1)().lerp(headOf(D), 0.45) })); yield* walk(new V3(1.6, 0, -19.6), { r: 0.8, k: 0.5 }); yield* lookAt({ pos: J(1)() }, 2); yield* sec(3);
+  shot(orbit(() => headOf(D).setY(D.pos.y + 1.7), { dist: 5, el: -0.1, drift: 0.08, fov: 56, ty: -0.2 }), 3); yield* sec(8);
+  yield* cutTo(() => { putDiver(17, -2, 0.9); putCreature('ember', 18, -2); shot(follow({ dist: 4.6, az: 0.5, el: 0.0, up: 0.5, tx: -0.13, fov: 50 })); }); yield* path([[19, 1.5], [18.6, 6]], { k: 0.55 });
+  shot(past(J(4), { dist: 4.4, el: -0.06, mix: 0.58, fov: 54, az: -0.3 })); yield* walk(new V3(17.4, 0, 9.4), { r: 0.8, k: 0.5 }); yield* sec(5);
+  shot(fly([[14, 1, 12.5], [12, 5, 14], [9, 13, 18]], [[17, 3, 9], [10, 5, 0], [0, 5, -12]], 13, { fov: 52 })); yield* sec(12);
+}
+function* homeLights() {
+  demoReef({ patches: ALL6, hour: 18.3, look: { suit: 'canvas', helmet: 'brass' }, decor: YARD.filter(d => !['arch', 'fountain', 'bench', 'lantern', 'flowers'].includes(d[0])), bell: { trim: true, wreath: true } }); settleIn();
+  const at = (x, z) => atHome(x, z), P = (x, z) => { const [u, v] = at(x, z); return new V3(u, 0, v); }, s0 = at(2.6, 12.5); putDiver(...s0, PI); const place1 = (k, x, z, a = 0) => { const [u, v] = at(x, z), d = [k, u, v, home.g.rotation.y + a]; kit().deco.push(d); D.yaw = Math.atan2(u - D.pos.x, v - D.pos.z); settle(d); };
+  shot(follow({ dist: 7.6, az: 0.4, el: 0.12, tx: -0.12, fov: 44 })); yield; also(hours(21.6, 75));
+  yield* walk(P(1.2, 10), { r: 0.6, k: 0.6 }); shot(orbit(() => P(0.4, 7.6).setY(groundH(5, 11) + 1.2), { dist: 6.6, el: 0.12, drift: 0.05, fov: 44, az: home.g.rotation.y + 0.5 }), 3); place1('arch', 0.75, 8.2); yield* sec(2.4);
+  for (const [k, x, z, a, wx, wz] of [['lantern', 1.5, 6.6, 0, 2.6, 8], ['bench', 3.6, 6.2, -0.5, 4, 8.2], ['flowers', 2.5, 7.4, 0, 3.4, 9], ['lantern', -1.9, 6.4, 0, -1.8, 8], ['fountain', -3.4, 11, 0, -1.6, 10]]) { yield* walk(P(wx, wz), { r: 0.6, k: 0.75, most: 7 }); place1(k, x, z, a); yield* sec(1.9); }
+  kit().bell.lights = true; dressBell(); bellSparkle(); shot(orbit(() => P(0, 3).setY(groundH(5, 11) + 2.2), { dist: 9, el: 0.06, drift: -0.05, fov: 46, az: home.g.rotation.y - 0.4 }), 3.5); yield* sec(3); kit().bell.star = true; dressBell(); bellSparkle(); yield* sec(3.6);
+  for (const [i, id] of ['shelby', 'puff', 'tumble', 'bobbin', 'ember'].entries()) { const c = cr(id), p = P(-2.6 + i * 1.4, 10.4 + (i % 2) * 1.3); c.was0 = c.h; c.h = { ...c.h, x: p.x, z: p.z, r: 0.8 }; putCreature(id, p.x, p.z); }
+  yield* cutTo(() => { putDiver(...at(0.6, 9.4), home.g.rotation.y); pose('sit', home.g.rotation.y); shot(orbit(() => P(0.4, 9).setY(groundH(5, 11) + 1), { dist: 6.4, el: 0.08, drift: 0.03, fov: 40, az: home.g.rotation.y + 0.2 })); });
+  yield* sec(4); for (const id of ['puff', 'tumble', 'shelby']) { cr(id).happy = 1.6; burstHearts(cr(id), 5); yield* sec(1.4); }
+  shot(orbit(() => P(0, 7).setY(groundH(5, 11) + 2), { dist: 7, el: 0.1, rise: 0.012, pull: 0.7, drift: 0.03, fov: 46, az: home.g.rotation.y + 0.35 }), 5); yield* sec(11);
+}
+
+const PROGRAMMES = {
+  roam: { title: 'First light to last', chapters: [
+    { title: 'First light', words: 'First light', seconds: 0, play: firstLight }, { title: 'Turtle shelf', seconds: 0, play: turtleShelf }, { title: 'Under the arch', seconds: 0, play: underArch }, { title: 'The blue deep', seconds: 0, play: blueDeep },
+    { title: 'The pebble garden', seconds: 0, play: pebbleGarden }, { title: 'Golden hour', seconds: 0, play: goldenHour }, { title: 'Through the old gate', words: 'Through the old gate', seconds: 0, play: oldGate }, { title: 'Tidewick wakes', seconds: 0, play: tidewickWakes },
+    { title: 'Making it home', seconds: 0, play: homeLights }, { title: 'Lantern hollow', seconds: 0, play: lanternHollow }, { title: 'Under the great jellies', words: 'Under the great jellies', seconds: 0, play: greatJellies } ] },
+  dark: { title: 'After dark', chapters: [{ title: 'Lamps on', seconds: 0, play: lampsOn }, { title: 'Slow water', seconds: 0, play: slowWater }, { title: 'The lamplit village', seconds: 0, play: lampVillage }, { title: 'Until morning', seconds: 0, play: tillMorning }] },
+  bloom: { title: 'Bringing it back', chapters: [{ title: 'Pale water', words: 'A pale little reef', seconds: 0, play: paleWater }, { title: 'Colour runs', seconds: 0, play: colourRuns }, { title: 'All of it', seconds: 0, play: allOfIt }] },
+  postcards: { title: 'Postcards', chapters: [{ title: 'Morning post', seconds: 0, play: morningPost }, { title: 'Afternoon post', seconds: 0, play: afternoonPost }, { title: 'Night post', seconds: 0, play: nightPost }] },
+};
 
 // ---------------------------------------------------------------- the wardrobe view and photo mode
 // Both hold the game in their own G.mode ('dress' or 'photo') and frame the diver with their own camera.
@@ -4521,8 +5010,172 @@ addEventListener('pointermove', e => {
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (touches.delete(e.pointerId)) e.stopImmediatePropagation(); }, true);
 addEventListener('wheel', e => { if (!studio.kind || e.target !== canvas) return; e.preventDefault(); e.stopImmediatePropagation(); studio.goal.dist *= 1 + Math.sign(e.deltaY) * 0.08; }, { capture: true, passive: false });
 
+// ---------------------------------------------------------------- watch me play: a real lens
+// A soft focus pass that only watch me play uses: whoever the shot is about stays sharp and the sea beyond melts a little.
+// It is the first thing to go if the computer is struggling.
+let lens = null;
+function buildLens() {
+  if (lens || !composer || PHONE) return;
+  for (const r of [composer.renderTarget1, composer.renderTarget2]) { r.depthTexture = new THREE.DepthTexture(r.width, r.height); r.depthTexture.type = THREE.UnsignedIntType; r.dispose(); }
+  lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uFocus: { value: 5 }, uWide: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 500 }, uAsp: { value: 1 } }, vertexShader: QUADV,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uFocus; uniform float uWide; uniform float uNear; uniform float uFar; uniform float uAsp; varying vec2 vUv;
+      float dist(vec2 u){ float z = texture2D(tDepth, u).x; return uNear * uFar / (uFar - z * (uFar - uNear)); }
+      float blur(float d){ return min(uWide * abs(d - uFocus) / max(d, 0.4), 0.013) * smoothstep(0.0, 0.16, abs(d - uFocus) / uFocus); }
+      void main(){
+        float d0 = dist(vUv), c0 = blur(d0); vec4 s0 = texture2D(tDiffuse, vUv); vec3 sum = s0.rgb; float w = 1.0;
+        float spin = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) * 1.2, R = max(c0, uWide * 0.35 > 0.013 ? 0.013 : uWide * 0.35);
+        for (int i = 1; i < 23; i++) {
+          float f = float(i), r = sqrt(f / 23.0) * R, a = f * 2.39996 + spin; vec2 u = vUv + vec2(cos(a) / uAsp, sin(a)) * r;
+          float d = dist(u), c = blur(d); if (d > d0) c = min(c, c0 * 1.6); // sharp things don't smear, and what is behind them doesn't creep in front
+          float k = smoothstep(r - 0.0012, r + 0.0012, c); vec3 q = min(texture2D(tDiffuse, u).rgb, vec3(6.0)); sum += q * k; w += k;
+        }
+        gl_FragColor = vec4(sum / w, s0.a);
+      }` });
+  const draw = lens.render; lens.render = function (r, wb, rb, ...a) { this.uniforms.tDepth.value = rb.depthTexture; draw.call(this, r, wb, rb, ...a); };
+  lens.enabled = false; composer.insertPass(lens, 1);
+}
+const lensNow = { focus: 5, wide: 0, lag: 0, off: false };
+function lensTick(dt, s, k) { // s: the shot. `soft` is how strong, 0 to 1
+  if (!lens) return;
+  if (dt > 1 / 32) lensNow.lag += dt; else lensNow.lag = Math.max(0, lensNow.lag - dt * 0.6); if (lensNow.lag > 1.6 && !globalThis.__lensStays) lensNow.off = true;
+  const target = camera.position.distanceTo(s.focus || cine.at), snap = s.age < dt * 1.5 && cine.k >= 1; lensNow.focus = snap ? target : damp(lensNow.focus, target, 3, dt);
+  const soft = (s.o.soft ?? clamp(1.25 - target / 14, 0.12, 0.8)); lensNow.wide = snap ? soft : damp(lensNow.wide, soft, 1.5, dt);
+  const u = lens.uniforms; u.uFocus.value = lensNow.focus; u.uWide.value = lensNow.wide * 0.02; u.uAsp.value = camera.aspect; u.uNear.value = camera.near; u.uFar.value = camera.far;
+  lens.enabled = show.on && !lensNow.off && lensNow.wide > 0.04;
+}
+
+// ---------------------------------------------------------------- watch me play: the shorter programmes
+// Bringing it back: a pale reef to a bright one, quick and cheerful.
+function* bring(id, i) {
+  const p = patchAt(id), c = cr(p.who), out = Math.atan2(D.pos.x - p.x, D.pos.z - p.z);
+  shot([() => follow({ dist: 5, az: 0.5, el: 0.06, up: 0.2, tx: -0.13, fov: 44 }), () => ahead({ d: 7, h: 0.5, up: 0.3, fov: 42 }), () => follow({ dist: 6.4, az: -0.6, el: 0.16, tx: 0.13, fov: 44, sun: 0.3 })][i % 3]());
+  yield* walk(new V3(p.x, 0, p.z), { r: p.r - 0.5, k: 0.95, hop: 0.14, most: 20 });
+  shot(pair(D, { pos: pt(p.x, 1.3, p.z) }, { dist: 5.4, fov: 38, mix: 0.45, soft: 0.35, drift: 0.06 })); yield* sec(0.7); const a = nearestAction(); if (a && a.type === 'tend' && a.p === p) doAction(a); else startTend(p);
+  yield* sec(1.75); shot(orbit(() => pt(p.x, 0.9, p.z), { az: out + 0.7, dist: 6.2, pull: 0.75, el: 0.1, rise: 0.03, drift: 0.08, fov: 46, soft: 0.1 }), 1.2);
+  yield* until(() => c.arrive, 7); if (!c.arrive) return;
+  shot(tripod(p.x + Math.sin(out) * 5.5 - midX(), p.z + Math.cos(out) * 5.5, 0.6, { fov: 46, at: () => headOf(c), stick: 3.2, up: -0.2 })); yield* lookAt(c, 2.6);
+  yield* until(() => !c.arrive || c.arrive.t > 0.6, 5); shot(pair(D, c, { dist: 4, fov: 38 }), 1.8); yield* until(() => !c.arrive, 5);
+  yield* greet(c, { k: 0.6, most: 6 }); yield* sec(1.2); shot(face(c, { az: i % 2 ? 0.5 : -0.5, push: 0.12 })); yield* sec(2.8);
+}
+const PALE = { slow: 1, fresh: true, friends: ['shelby', 'wisp'] };
+function* paleWater() {
+  demoReef({ ...PALE, hour: 7.6, patches: [] }); settleIn(); putDiver(4.5, 2.5, 1.6);
+  shot(fly([[2, 5, 9], [4, 3.6, 7.5], [6, 2, 6]], [[8, 3, -20], [9, 2, -10], [11, 1, 1]], 6, { fov: 50 })); yield; also(hours(10, 60)); yield* sec(4.6);
+  yield* bring('sunny', 0); yield* bring('shelf', 1);
+}
+function* colourRuns() {
+  demoReef({ ...PALE, hour: 11.5, patches: ['sunny', 'shelf'], look: { helmet: 'coral' }, friends: ['shelby', 'wisp', 'puff', 'moss'] }); settleIn(); putDiver(7.5, -12.8, -1.9);
+  shot(follow({ dist: 7, az: 0.4, el: 0.14, tx: -0.13, fov: 46 })); yield; also(hours(14.5, 60)); yield* bring('arch', 0);
+  yield* cutTo(() => { putDiver(-9.5, 1.5, -1.5); shot(follow({ dist: 5, az: -0.5, el: 0.05, tx: 0.13, fov: 44 })); }, 0.3); yield* bring('garden', 1);
+}
+function* allOfIt() {
+  demoReef({ ...PALE, hour: 16.8, patches: ALL6.slice(0, 4), look: { helmet: 'lagoon', suit: 'lagoon' }, friends: ['shelby', 'wisp', 'puff', 'moss', 'inky', 'frill'] }); settleIn(); putDiver(-6.6, -8.4, -2);
+  shot(follow({ dist: 6, az: 0.5, el: 0.1, tx: -0.13, fov: 46 })); yield; also(hours(20.8, 52)); yield* bring('deep', 1);
+  yield* cutTo(() => { putDiver(-1.8, 19.5, -1.9); shot(follow({ dist: 5, az: 0.5, el: 0.04, tx: -0.13, fov: 44 })); }, 0.3); yield* bring('lantern', 0);
+  yield* fadeOut(0.4); putDiver(-1, -4, PI); shot(fly([[-2.5, 1.2, -1], [-4, 2.2, 3], [-6, 5, 8]], [[-1, 1.4, -7], [0, 5, -20], [2, 8, -30]], 13, { fov: 52, soft: 0.1 })); fadeIn(0.6); yield* lookAt({ pos: new V3(4, 0, -20) }, 1); D.wave = 1.6; yield* sec(12);
+}
+
+// After dark: slow, close and glowing.
+const NIGHT = { patches: ALL6, slow: 0.52, sway: 1.5, look: { suit: 'navy', helmet: 'pearl', top: 'star' } };
+function* lampsOn() {
+  demoReef({ ...NIGHT, hour: 19.1, decor: YARD, bell: BELLE }); settleIn(); const [hx, hz] = atHome(0.6, 9.6); putDiver(hx, hz, home.g.rotation.y); putCreature('ember', hx + 1, hz + 0.6);
+  shot(fly([[hx + 5.5, 2.6, hz + 6], [hx + 3.6, 1.7, hz + 4.6], [hx + 1.8, 1.1, hz + 3.4]], [[HOME.x, 3, HOME.z], [HOME.x, 2, HOME.z], [hx, 1.2, hz]], 9, { fov: 40, soft: 0.5 })); yield; also(hours(21.6, 60)); yield* sec(7);
+  shot(face(D, { az: 0.35, soft: 0.8 }), 3); yield* sec(4.5); hello(cr('ember')); yield* lookAt(cr('ember'), 1.6); shot(pair(D, cr('ember'), { dist: 2.8, fov: 32, soft: 0.8 }), 2.5); yield* sec(4);
+  shot(follow({ dist: 3.4, az: 0.85, el: -0.02, tx: -0.15, fov: 40, soft: 0.7 })); yield* during(path([[hx - 3, hz + 3.4], [-3, 19.6], [-6.2, 19]], { k: 0.8 }), [[7, () => shot(ahead({ d: 5, h: 0.35, up: 0.3, fov: 42, soft: 0.6 }))], [15, () => shot(follow({ dist: 4, az: -0.7, el: 0, up: 0.4, tx: 0.13, fov: 44 }))]]);
+  shot(past(cr('lumen'), { dist: 2.8, el: -0.06, mix: 0.55, fov: 44 }), 3); yield* walk(new V3(-7, 0, 17.4), { r: 0.6, k: 0.6 }); yield* lookAt(cr('lumen'), 2); hello(cr('lumen'));
+  shot(orbit(() => headOf(D).setY(D.pos.y + 1.9), { dist: 3.8, el: -0.16, drift: 0.1, fov: 54 }), 4); yield* sec(11);
+  shot(face(cr('lumen'), { az: 0.6, el: -0.1, drift: 0.07, soft: 0.8 })); yield* sec(7);
+}
+function* slowWater() {
+  demoReef({ ...NIGHT, hour: 22 }); whaleAt(-2.3); settleIn(); putDiver(1, -14, PI);
+  const J = i => () => new V3(JELLIES[i].x + Math.sin(G.t * 0.05 + JELLIES[i].x + JELLIES[i].z) * 4, JELLIES[i].y - 2, JELLIES[i].z + Math.cos(G.t * 0.04 + JELLIES[i].x + JELLIES[i].z) * 4);
+  shot(fly([[-4, 13, -12], [-2, 12, -17], [2, 9, -19], [2, 3, -13]], [[-9, 13, -29], [3, 12, -33], [6, 8, -30], [2, 1.5, -19]], 20, { fov: 50, soft: 0.15 })); yield; also(hours(23.6, 70)); yield* sec(9); yield* path([[1.6, -18]], { k: 0.7 }); yield* sec(2);
+  shot(past(J(1), { dist: 3.4, el: -0.1, mix: 0.5, fov: 56, tx: -0.1 })); yield* sec(8);
+  shot(past(whale, { dist: 3.6, el: -0.06, mix: 0.55, fov: 54, az: -0.3 })); yield* lookAt({ get pos() { return whale(); } }, 9);
+  yield* cutTo(() => { putDiver(-9.5, -9.6, -2.2); cr('sola').low = 0.6; shot(orbit(() => headOf(D).setY(D.pos.y + 1.6), { dist: 4.6, el: -0.1, drift: 0.07, fov: 56, az: 0.4 })); }, 0.8); D.still = 3; yield* sec(9); shot(pair(D, cr('sola'), { dist: 4.4, fov: 44, up: 0.3, soft: 0.4 }), 4); yield* lookAt(cr('sola'), 7);
+  yield* cutTo(() => { putDiver(-20.6, 3, 2.4); shot(follow({ dist: 4, az: 0.6, el: -0.02, up: 0.5, tx: -0.13, fov: 48 })); }, 0.8); yield* path([[-17.4, -0.6], [-14, -2.6]], { k: 0.8 }); shot(past(J(3), { dist: 3.6, el: -0.1, mix: 0.55, fov: 56 }), 3.5); yield* sec(9);
+}
+function* lampVillage() {
+  demoReef({ ...NIGHT, town: true, lamps: LAMP_IDS, hour: 21.8 }); settleIn(); putDiver(0.6, 21.8, PI); wick.t = 0;
+  shot(follow({ dist: 4, az: 0.6, el: 0.0, up: 0.35, tx: -0.14, fov: 42, soft: 0.6 })); yield; also(hours(23.2, 70)); yield* during(path([[1, 16.4], [0.2, 9.4]], { k: 0.85 }), [[7, () => shot(ahead({ d: 6, h: 0.4, up: 0.5, fov: 42 }))]]);
+  shot(orbit(() => pt(0, 2, 0), { dist: 9, el: 0.03, drift: 0.06, fov: 42, az: 0.8, soft: 0.3 })); yield* path([[-1.4, 5.4]], { k: 0.8 }); yield* sec(6);
+  const k = town.crabs[1] || town.crabs[0], kp = () => new V3(TOWN_X + k.x, townH(k.x, k.z) + 0.25, k.z); shot(orbit(kp, { dist: 1.9, el: 0.12, drift: 0.05, fov: 30, soft: 0.9 })); yield* sec(6.5);
+  yield* cutTo(() => { putDiver(11.6, 1.6, 1.2); shot(follow({ dist: 4.4, az: -0.6, el: 0.0, up: 0.6, tx: 0.14, fov: 46 })); }, 0.8); yield* path([[15, 3.2]], { k: 0.8 }); shot(past(() => { const b = town.boats[0].m; return b.getWorldPosition(new V3()); }, { dist: 3.4, el: -0.08, mix: 0.6, fov: 50 }), 3); yield* sec(8);
+  yield* cutTo(() => { putDiver(0.6, -14, PI); shot(follow({ dist: 4.2, az: 0.5, el: 0.05, up: 0.4, fov: 46, tx: -0.12 })); }, 0.8); yield* path([[0.2, -18.2]], { k: 0.8 }); ringBell(0.9); D.wave = 1.6; shot(orbit(() => town.bell.getWorldPosition(new V3()), { dist: 4.4, el: -0.14, drift: 0.08, fov: 46 })); yield* sec(6);
+  shot(fly([[2.6, 4.6, -22], [2, 6.4, -21], [0, 10, -21]], [[0, 2, -10], [0, 2, 2], [0, 1, 8]], 14, { fov: 50, soft: 0.1 })); yield* lookAt({ pos: new V3(TOWN_X, 0, 8) }, 2); yield* sec(12);
+}
+function* tillMorning() {
+  demoReef({ ...NIGHT, hour: 23.4, decor: YARD, bell: BELLE }); whaleAt(-2.5); settleIn(); putDiver(-1, -4.5, PI); putCreature('ember', 0, -4);
+  shot(orbit(() => headOf(D), { dist: 3, el: 0.02, drift: 0.05, fov: 40, az: 0.9, soft: 0.8 })); pose('sit', PI); yield; yield* sec(8);
+  shot(past(() => new V3(3, 10, -30), { dist: 4.4, el: -0.03, mix: 0.45, fov: 52, tx: -0.12, pull: 0.09, soft: 0.1 }), 5); yield* sec(4);
+  also((function* () { let h = 23.4, t = 0; while (t < 24) { const dt = yield; t += dt; h += dt * (8.6 / 24) * smooth(0, 3, t) * 1.06; watch.hour = h % 24; } watch.hour = 8.2; })()); yield* sec(25);
+  pose('cheer', PI); shot(follow({ world: 0, az: 0.5, dist: 6, el: 0.04, up: 0.3, fov: 48, tx: -0.14, pull: 0.12, soft: 0.1 }), 4); yield* sec(2.6); pose(null); yield* sec(1); yield* path([[1, -8.6], [2.6, -13.6]], { k: 1.1 }); yield* sec(4);
+}
+
+// Postcards: composed pictures with the diver in them. Each one is taken for real and turns into a card.
+const cards = { live: [], kept: [], pile: false };
+function clearCards(all) { for (const c of cards.live) c.el.remove?.(); cards.live.length = 0; cards.pile = false; if (all) cards.kept.length = 0; }
+function snapCard() { // what is on the screen right now, printed
+  const w = Math.min(1500, W), h = Math.round(w * H / W), cv = document.createElement('canvas'); cv.width = w; cv.height = h; if (composer) { composer.render(0); cv.getContext('2d').drawImage(canvas, 0, 0, w, h); }
+  const c = { el: cv, t: 0, w, h, m: 0, tilt: (Math.random() < 0.5 ? -1 : 1) * (0.035 + Math.random() * 0.03) }, put = el => { el.style.cssText = 'position:fixed;left:50%;top:50%;transform-origin:50% 50%;z-index:40;pointer-events:none;box-shadow:0 1.2vw 4vw rgba(3,16,28,.55);border-radius:3px;will-change:transform'; el.className = 'wcard'; if (c.el.parentNode) c.el.remove?.(); c.el = el; if (document.body.append) document.body.append(el); cardsTick(0); };
+  c.name = placeName(); put(cv); cards.live.push(c);
+  if (composer) makeCard(cv, 'postcard', c.name, nightNow > 0.5).then(out => { if (!cards.live.includes(c)) return; c.m = Math.round(Math.max(w, h) * 0.035); put(out); const s = 760 / out.width, sm = document.createElement('canvas'); sm.width = 760; sm.height = Math.round(out.height * s); sm.getContext('2d').drawImage(out, 0, 0, sm.width, sm.height); c.small = sm; }).catch(e => console.warn('card', e));
+  cards.kept.push(c); return c;
+}
+function cardsTick(dt) {
+  for (let i = cards.live.length - 1; i >= 0; i--) {
+    const c = cards.live[i]; c.t += dt; if (c.pile) continue;
+    const full = W / c.w, small = (PORTRAIT() ? 0.8 : 0.56) * Math.min(W / (c.w + 2 * c.m), H / (c.h + 2 * c.m)), k = smooth(0.25, 1.5, c.t), go = smooth(3.6, 4.6, c.t) ** 1.4, s = lerp(full, small, k), a = c.tilt * k + go * 0.25 * Math.sign(c.tilt);
+    c.el.style.transform = `translate(-50%,-50%) translate(${(go * W * 0.5 * Math.sign(c.tilt)).toFixed(1)}px,${(go * H * 1.05).toFixed(1)}px) rotate(${a.toFixed(4)}rad) scale(${s.toFixed(4)})`;
+    c.el.style.opacity = 1; if (c.t > 4.7) { c.el.remove?.(); cards.live.splice(i, 1); }
+  }
+}
+const cardOver = () => sec(3.7);
+function* layOut() { // at the end, everything that was posted, laid out over the water
+  const L = cards.kept.filter(c => c.small), n = L.length; if (!n) { yield* sec(6); return; }
+  const cols = PORTRAIT() ? (n > 6 ? 3 : 2) : n <= 4 ? n : n <= 8 ? 4 : 5, rows = Math.ceil(n / cols), cw = W * 0.92 / cols, ch = H * (rows > 1 ? 0.92 : 0.7) / rows;
+  L.forEach((c, i) => { const el = c.small, r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), x = (i % cols - (inRow - 1) / 2) * cw, y = (r - (rows - 1) / 2) * ch, s = Math.min(cw * 0.95 / el.width, ch * 0.95 / el.height) * (rows > 1 ? 1.08 : 1), a = (hash2(i, 7) - 0.5) * 0.16;
+    el.style.cssText = 'position:fixed;left:50%;top:50%;z-index:41;pointer-events:none;box-shadow:0 .6vw 2vw rgba(3,16,28,.5);border-radius:2px;opacity:0'; el.className = 'wcard'; document.body.append && document.body.append(el); const q = { el, pile: true, t: 0 }; cards.live.push(q);
+    also((function* () { yield* sec(0.2 + i * 0.28); let t = 0; while (t < 0.9) { t += yield; const k = easeOutCubic(clamp(t / 0.9, 0, 1)); el.style.opacity = Math.min(1, k * 1.6); el.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${(y + (1 - k) * H * 0.4).toFixed(1)}px) rotate(${(a + (1 - k) * 0.3).toFixed(4)}rad) scale(${(s * lerp(1.25, 1, k)).toFixed(4)})`; } })()); });
+  yield* sec(n * 0.28 + 6);
+}
+// one card: put the scene together out of sight behind the last card, let the diver find a spot, and take the picture
+function* postcard(o) {
+  Object.assign(look, LOOK0, o.look); wear(); if (o.hour) watch.hour = o.hour; frame.h = -1;
+  o.set && o.set(); putDiver(o.from[0], o.from[1], o.face); const aim = shot(o.shot()); settleIn();
+  yield* walk(new V3(midX() + o.at[0], 0, o.at[1]), { r: 0.35, k: 0.75, most: 5 }); if (o.oops) yield* o.oops();
+  pose(o.pose, o.yaw); yield* sec(1.5); o.smile && o.smile(); yield* sec(o.hold ?? 1.7); aim.o.soft = o.soft ?? aim.o.soft; snapCard(); const f = $('shoot'); void f;
+}
+const POSTCARDS = {
+  home: { hour: 7.4, look: { helmet: 'brass', suit: 'canvas', top: 'flower' }, get from() { return atHome(2.6, 10.6); }, get at() { return atHome(1.6, 9.2); }, pose: 'wave', shot: () => past(() => new V3(HOME.x, 2.6, HOME.z), { dist: 4.4, el: 0.03, mix: 0.45, fov: 42, tx: 0, az: -0.35 }) },
+  puff: { hour: 9.4, look: { helmet: 'coral', suit: 'cream' }, from: [8.2, 4.6], at: [9.2, 3.4], pose: 'cheer', set: () => putCreature('puff', 10.6, 3.6, 1.3), oops: function* () { const c = cr('puff'); c.puffed = 1; c.timer = 1.6; yield* sec(1); }, smile: () => { cr('puff').happy = 1.6; }, shot: () => pair(D, cr('puff'), { dist: 3.2, fov: 36 }) },
+  moss: { hour: 11, look: { helmet: 'sun', suit: 'kelp', top: 'spin' }, from: [12.6, -7.4], at: [13.6, -8.6], pose: 'float', set: () => putCreature('moss', 15.4, -9, 1.6), smile: () => { cr('moss').happy = 1.6; }, shot: () => pair(D, cr('moss'), { dist: 4, fov: 38, up: 0.15 }) },
+  kelp: { hour: 12, look: { helmet: 'glass', suit: 'kelp', top: 'star' }, from: [14, 12.4], at: [14.6, 13.6], pose: 'float', set: () => putCreature('wisp', 15.6, 14.4, 1.7), smile: () => { cr('wisp').happy = 1.6; }, shot: () => pair(D, cr('wisp'), { dist: 3.2, fov: 38, up: 0.2 }) },
+  arch: { hour: 13, look: { helmet: 'lilac', suit: 'lilac', top: 'bow' }, from: [2.4, -15], at: [2.6, -16.4], pose: 'sit', set: () => putCreature('inky', 3.9, -16.6), smile: () => { cr('inky').happy = 1.6; }, shot: () => past(() => new V3(3, 5, -21.5), { dist: 4.6, el: 0.02, mix: 0.4, fov: 46, tx: -0.08, az: 0.2 }) },
+  whale: { hour: 14, look: { helmet: 'lagoon', suit: 'lagoon' }, from: [-4.4, -8.6], at: [-5, -9.8], pose: 'cheer', set: () => whaleAt(-2.2), shot: () => past(whale, { dist: 3.8, el: -0.06, mix: 0.6, fov: 52, tx: -0.1 }) },
+  garden: { hour: 15.4, look: { helmet: 'shell', suit: 'rose', top: 'flower' }, from: [-18.4, 6], at: [-17.4, 6.8], pose: 'wave', set: () => { putCreature('tumble', -16, 7.6); putCreature('frill', -16.4, 5.4); }, smile: () => { cr('tumble').happy = 1.6; }, shot: () => pair(D, cr('tumble'), { dist: 3.6, fov: 38 }) },
+  nap: { hour: 16.4, look: { helmet: 'pearl', suit: 'cream' }, from: [-19.4, -10.4], at: [-20.4, -11], pose: 'sit', set: () => { putCreature('marigold', -22.4, -12); cr('marigold').nap = true; cr('marigold').timer = 20; }, shot: () => pair(D, cr('marigold'), { dist: 4.6, fov: 38 }) },
+  gold: { hour: 18.1, look: { helmet: 'brass', suit: 'navy', top: 'crown' }, from: [21, 5.6], at: [21.6, 4.2], pose: 'cheer', set: () => { putCreature('bobbin', 23.4, 3.6); putCreature('nell', 20.4, 2.6); }, smile: () => { cr('bobbin').happy = 1.6; cr('nell').happy = 1.6; }, shot: () => pair(D, cr('bobbin'), { dist: 4.2, fov: 40, sun: 1 }) },
+  square: { hour: 20.4, town: true, look: { helmet: 'brass', suit: 'cream', top: 'bow' }, from: [1.6, 9.6], at: [1.2, 8.2], pose: 'wave', shot: () => past(() => new V3(TOWN_X, 4.4, -12), { dist: 4.4, el: 0.03, mix: 0.45, fov: 46, tx: -0.08 }) },
+  hill: { hour: 21.6, town: true, look: { helmet: 'sun', suit: 'navy', top: 'none' }, from: [1.2, -15.6], at: [1, -16.6], pose: 'sit', set: () => { town.swing = 0.8; }, shot: () => past(() => new V3(TOWN_X, 1.2, 6), { dist: 4, el: 0.12, mix: 0.35, fov: 48, tx: 0.08 }) },
+  lumen: { hour: 21.4, look: { helmet: 'pearl', suit: 'navy', top: 'star' }, from: [-5.6, 19.4], at: [-6.2, 18.4], pose: 'float', set: () => putCreature('lumen', -7.4, 17.2, 2.3), smile: () => { cr('lumen').happy = 1.6; }, shot: () => pair(D, cr('lumen'), { dist: 3.8, fov: 42, up: 0.2 }) },
+  jelly: { hour: 23, look: { helmet: 'lilac', suit: 'navy' }, from: [0, -14.4], at: [0.6, -15.8], pose: 'cheer', shot: () => past(() => new V3(JELLIES[1].x, 9, JELLIES[1].z), { dist: 4, el: -0.08, mix: 0.55, fov: 54, tx: -0.08 }) },
+};
+function* roundOf(ids, hold) {
+  const go = town1 => demoReef({ patches: ALL6, slow: 0.8, decor: YARD, bell: BELLE, town: town1, lamps: LAMP_IDS, hour: POSTCARDS[ids[0]].hour }); go(!!POSTCARDS[ids[0]].town); cards.kept.length = hold ? cards.kept.length : 0; let first = true, inTown = !!POSTCARDS[ids[0]].town;
+  for (const id of ids) {
+    const o = POSTCARDS[id]; if (!!o.town !== inTown) { go(!!o.town); inTown = !!o.town; } const g = postcard(o);
+    if (first) { g.next(0); yield; } first = false; yield* g; yield* sec(0.1);
+  }
+  shot(orbit(() => headOf(D).setY(D.pos.y + 2), { dist: 7, el: 0.05, drift: 0.05, fov: 46, soft: 0.8 })); pose(null); yield* cardOver();
+}
+function* morningPost() { cards.kept.length = 0; yield* roundOf(['home', 'puff', 'moss', 'kelp']); if (show.solo) yield* layOut(); }
+function* afternoonPost() { yield* roundOf(['arch', 'whale', 'garden', 'nap'], !show.solo); if (show.solo) yield* layOut(); }
+function* nightPost() { yield* roundOf(['gold', 'square', 'hill', 'lumen', 'jelly'], !show.solo); yield* layOut(); }
+
 // ---------------------------------------------------------------- camera
 function cameraTick(dt, t) {
+  if (show.on) { showCamera(dt, t); return; }
   if (G.mode === 'title') {
     camera.position.set(-3.5 + Math.sin(t * 0.06) * 2.2, 0, 5.5); camera.position.y = groundH(camera.position.x, camera.position.z) + 2.6;
     camera.lookAt(-1.5, 5.6, -16); followCamera(); return;
@@ -4771,7 +5424,7 @@ function frame(now) {
   hourNow = realHour();
   const h = watch.on ? watch.hour : peekHour !== null ? peekHour : hourNow;
   if (Math.abs(h - (frame.h ?? -1)) > 0.002) { frame.h = h; applyTime(h); }
-  if (watch.on && G.mode === 'play') aiTick(dt);
+  if (watch.on && G.mode === 'play') (show.on ? showTick : aiTick)(dt);
   diverTick(dt, t);
   worldTick(dt, t);
   cameraTick(dt, t);
@@ -4780,9 +5433,9 @@ function frame(now) {
   governor(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
-function loop(now) { frame(now); requestAnimationFrame(loop); }
+function loop(now) { if (show.paused) last = now; else frame(now); requestAnimationFrame(loop); }
 function boot() {
-  makePortraits(); renderJournal();
+  if (!openingShow()) { makePortraits(); renderJournal(); }
   ready = true; $('dive').disabled = false; $('watchbtn').disabled = false; $('dive').textContent = mainState.intro ? 'Dive back in' : 'Dive in';
   $('keys').textContent = PHONE ? 'Drag to walk, or tap the sand to go there.' : 'WASD to walk · I J K L to look · Space to hop · E to say hello · B to decorate';
   $('sndwave').style.opacity = mainState.muted ? 0 : 1;

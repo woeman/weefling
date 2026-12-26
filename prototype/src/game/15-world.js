@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- camera
 function cameraTick(dt, t) {
+  if (show.on) { showCamera(dt, t); return; }
   if (G.mode === 'title') {
     camera.position.set(-3.5 + Math.sin(t * 0.06) * 2.2, 0, 5.5); camera.position.y = groundH(camera.position.x, camera.position.z) + 2.6;
     camera.lookAt(-1.5, 5.6, -16); followCamera(); return;

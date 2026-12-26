@@ -7,7 +7,7 @@ function startWatch() {
   document.body.classList.add('watching'); closeAll();
 }
 function stopWatch() {
-  if (!watch.on) return; watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
+  if (!watch.on) return; if (show.on) endShow(); watch.on = false; S = mainState; applyState(); placeDiverAtHome(); input.ai.set(0, 0);
   document.body.classList.remove('watching'); closeAll(); toast('Your own reef. Have a wander.'); renderJournal();
 }
 function closeAll() { close('journal'); close('letter'); close('story'); }

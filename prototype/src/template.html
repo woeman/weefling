@@ -67,7 +67,8 @@ body.watching #act,body.watching #hop{display:none}
 #veil.on{opacity:1}
 /* wardrobe and photo mode */
 #tr2{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));display:flex;gap:8px}
-body.studio #hud{opacity:0;visibility:hidden}
+body.studio #hud,body.show #hud{opacity:0;visibility:hidden}
+body.show #watchpill,body.show #toast,body.show #say,body.show #title,body.show #letter{display:none!important}
 body.studio #watchpill{display:none}
 .studio-ui{position:fixed;display:none}
 .lbl{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;font-size:14px;color:#cfeaf4}
@@ -290,6 +291,7 @@ body.decorating #act,body.decorating #hop,body.decorating #pouch,body.decorating
 </div>
 
 <script>setTimeout(function(){var b=document.getElementById('dive');if(b&&b.disabled&&b.textContent.indexOf('Filling')===0){b.textContent='Still loading…';document.getElementById('tag').textContent='The sea is taking a while. Check your connection, then reload.';}},20000);</script>
+<script data-game="weefling">/*WATCHKIT*/</script>
 <script type="module">
 /*GAME*/
 </script>

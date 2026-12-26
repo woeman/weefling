@@ -36,7 +36,7 @@ function frame(now) {
   hourNow = realHour();
   const h = watch.on ? watch.hour : peekHour !== null ? peekHour : hourNow;
   if (Math.abs(h - (frame.h ?? -1)) > 0.002) { frame.h = h; applyTime(h); }
-  if (watch.on && G.mode === 'play') aiTick(dt);
+  if (watch.on && G.mode === 'play') (show.on ? showTick : aiTick)(dt);
   diverTick(dt, t);
   worldTick(dt, t);
   cameraTick(dt, t);
@@ -45,9 +45,9 @@ function frame(now) {
   governor(dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
-function loop(now) { frame(now); requestAnimationFrame(loop); }
+function loop(now) { if (show.paused) last = now; else frame(now); requestAnimationFrame(loop); }
 function boot() {
-  makePortraits(); renderJournal();
+  if (!openingShow()) { makePortraits(); renderJournal(); }
   ready = true; $('dive').disabled = false; $('watchbtn').disabled = false; $('dive').textContent = mainState.intro ? 'Dive back in' : 'Dive in';
   $('keys').textContent = PHONE ? 'Drag to walk, or tap the sand to go there.' : 'WASD to walk · I J K L to look · Space to hop · E to say hello · B to decorate';
   $('sndwave').style.opacity = mainState.muted ? 0 : 1;
@@ -59,4 +59,4 @@ if (hot && hot.ready) hot.ready(d => { if (d && d.save && d.save.v === 1) { main
 else boot();
 
 // exposed for the automated play-test
-globalThis.__weefling = { G, D, S: () => S, save: () => save(), applyState, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek, colliders, finds, chatKind, levelOf, bond, BONDS, ORDER, home, shelf, AU, music, sfx, speak, voice, place, town: () => town, townS, LAMPS, GATE, travel, swapPlace, gateOpen, wick, groundH, renderer, route, studio, diver, openStudio, closeStudio, wear, look, POSES, setPose, night: () => nightNow, DECO, DECOR, BELL, PAINTS, kit, tideObjs, choose: chooseDeco, slide, turn, putDown, putAway, undoDeco, dress, showTab, startDecorating, stopDecorating, fits, hold, standing };
+globalThis.__weefling = { G, D, S: () => S, save: () => save(), applyState, watch, creatures, PATCHES, frame, dive, startWatch, stopWatch, show, startShow, PROGRAMMES, cine, inSolid: p => solidAt(p.x, p.y, p.z) === 1, input, nearestAction, doAction, hop, tapAt, applyTime, camera, scene, cyclePeek, colliders, finds, chatKind, levelOf, bond, BONDS, ORDER, home, shelf, AU, music, sfx, speak, voice, place, town: () => town, townS, LAMPS, GATE, travel, swapPlace, gateOpen, wick, groundH, renderer, route, studio, diver, openStudio, closeStudio, wear, look, POSES, setPose, night: () => nightNow, DECO, DECOR, BELL, PAINTS, kit, tideObjs, choose: chooseDeco, slide, turn, putDown, putAway, undoDeco, dress, showTab, startDecorating, stopDecorating, fits, hold, standing };
